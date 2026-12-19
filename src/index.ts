@@ -41,6 +41,7 @@ function action(kind: 'project' | 'issue' | 'draft') {
           issueKey: f.key, issueUrl: f.issueUrl, pageUrl: f.pageUrl, version: f.version, decisionId: f.decisionId,
           outcome: labels[f.status], reason: f.reason, rule: f.rule?.excerpt, fact: f.fact?.excerpt,
           limitHours: f.limitHours, plannedHours: f.planHours,
+          allowedRegions: f.allowedRegions, plannedRegion: f.plannedRegion,
         })),
       }
     } catch (error) { return { error: message(error) } }

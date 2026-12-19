@@ -1,0 +1,174 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowRight, BookOpen, Check, Copy, ExternalLink, FileCheck2, FlaskConical, Link2, MessageSquareText, RefreshCw, X } from 'lucide-react'
+import { client } from '@client'
+import { RULE, FACT, sampleFact, sampleRule } from '../src/templates'
+import type { Board, Draft, Finding, Inspection, Receipt } from '../src/model'
+
+export function Dialog({ title, close, children, busy = false }: { title: string; close: () => void; children: ReactNode; busy?: boolean }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const el = ref.current!
+    el.showModal()
+    return () => el.close()
+  }, [])
+  return <dialog ref={ref} aria-labelledby="dialog-title" onCancel={e => { e.preventDefault(); if (!busy) close() }}
+    onClick={e => { if (!busy && e.target === ref.current) close() }}>
+    <section className="modal">
+      <header className="between"><h2 id="dialog-title">{title}</h2><button className="icon" aria-label="Close" disabled={busy} onClick={close}><X /></button></header>
+      {children}
+    </section>
+  </dialog>
+}
+function Template({ name, rows }: { name: string; rows: string[][] }) {
+  const ref = useRef<HTMLTableElement>(null)
+  const [copied, set] = useState('')
+  async function copy() {
+    try {
+      const text = rows.map(r => r.join('\t')).join('\n')
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/plain': new Blob([text], { type: 'text/plain' }),
+        'text/html': new Blob([ref.current!.outerHTML], { type: 'text/html' }),
+      })])
+      set('Copied')
+    } catch {
+      const range = document.createRange()
+      range.selectNode(ref.current!)
+      window.getSelection()?.removeAllRanges()
+      window.getSelection()?.addRange(range)
+      set('Press Ctrl/Cmd+C')
+    }
+  }
+  return <div className="template">
+    <div className="between"><strong>{name}</strong><button className="text" onClick={copy}>{copied === 'Copied' ? <Check/> : <Copy/>}{copied || 'Copy table'}</button></div>
+    <div className="scroll"><table ref={ref}><thead><tr>{rows[0].map(v => <th key={v}>{v}</th>)}</tr></thead>
+      <tbody>{rows.slice(1).map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{v}</td>)}</tr>)}</tbody></table></div>
+  </div>
+}
+export function Guide() {
+  return <>
+    <p>Connect Jira and Confluence on the same site. Choose a project and a space you can edit. Use native tables with one row per decision ID. The examples below are fictional.</p>
+    <Template name="1. Publish in Confluence" rows={[RULE, sampleRule]} />
+    <p>Use approved numeric maximums (≤ written as <code>&lt;=</code>) in hours or days. One day equals 24 hours.</p>
+    <details><summary>Allowed storage regions</summary>
+      <Template name="Confluence" rows={[RULE, ['DATA-05', 'approved', 'customer_export', 'storage_region', 'in', 'eu-west-1,eu-north-1', 'region']]} />
+      <Template name="Jira" rows={[FACT, ['DATA-05', 'customer_export', 'storage_region', 'us-east-1', 'region']]} />
+    </details>
+    <Template name="2. Add to the Jira description" rows={[FACT, sampleFact()]} />
+    <p>Put the table under a heading named <strong>Implementation facts</strong>. Keep the exact field order. Use a single identifier for each subject and attribute.</p>
+    <h3>3. Link and scan</h3>
+    <p>Select <strong>Link issue</strong>, enter the issue key and page URL, then choose the decision ID. Each project supports four linked issues, one decision per issue. Editing links requires Edit Issues permission.</p>
+    {client.demo && <p className="notice">Local preview uses EXP-101 through EXP-104 and page ID 204. Changes reset on reload.</p>}
+  </>
+}
+
+export function LinkForm({ board, item, saved, close }: {
+  board: Board; item?: Finding; saved: (b: Board) => void; close: () => void
+}) {
+  const [key, setKey] = useState(board.issueKey ?? item?.key ?? '')
+  const [page, setPage] = useState(item?.pageId ?? '')
+  const [info, setInfo] = useState<Inspection>()
+  const [decisionId, choose] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const existing = board.items.some(i => i.key && i.key === key.toUpperCase().trim())
+  async function submit() {
+    setBusy(true)
+    setError('')
+    try {
+      if (info) {
+        const next = await client.call({ op: 'link', key, page: info.pageId, decisionId }) as Board
+        saved(next)
+      } else {
+        const result = await client.call({ op: 'inspect', key, page }) as Inspection
+        setInfo(result)
+        choose(result.ids[0])
+      }
+    } catch (e) { setError((e as Error).message) }
+    finally { setBusy(false) }
+  }
+  return <Dialog title={item ? 'Manage link' : 'Link issue'} close={close} busy={busy}>
+    <form onSubmit={event => { event.preventDefault(); void submit() }}>
+      <p>Choose a Jira issue in {board.project.name} and a published Confluence page on the same site.</p>
+      {client.demo && <p className="notice">Try EXP-101, EXP-102, EXP-103 or EXP-104 with page ID 204.</p>}
+      <label>Issue key<input required disabled={busy || !!board.issueKey || !!item} value={key} placeholder="EXP-101" onChange={e => { setKey(e.target.value); setInfo(undefined) }} /></label>
+      <label>Confluence page URL or ID<input required disabled={busy} value={page} placeholder="Paste a page URL or numeric ID" onChange={e => { setPage(e.target.value); setInfo(undefined) }} /></label>
+      {info && <>
+        <p><strong>{key.toUpperCase()} · {info.issue}</strong><br/>{info.page} · v{info.version}</p>
+        <label>Decision ID<select value={decisionId} onChange={e => choose(e.target.value)}>{info.ids.map(id => <option key={id}>{id}</option>)}</select></label>
+        {existing && <p>This will replace the current link for {key.toUpperCase()}.</p>}
+      </>}
+      {error && <p role="alert" className="error">{error}</p>}
+      <footer>
+        {item && <button type="button" disabled={busy} className="text danger" onClick={async () => {
+          if (!confirm('Remove this link from project scans? Source documents will stay unchanged.')) return
+          setBusy(true)
+          try { saved(await client.call({ op: 'unlink', issueId: item.issueId }) as Board) }
+          catch (e) { setError((e as Error).message) }
+          finally { setBusy(false) }
+        }}>Unlink issue</button>}
+        <button className="primary" disabled={busy}>{busy ? 'Checking…' : info ? 'Save and scan' : 'Find decisions'}{info ? <Link2/> : <ArrowRight/>}</button>
+      </footer>
+    </form>
+  </Dialog>
+}
+
+export function Review({ item, draft, close, scan, stale }: {
+  item: Finding; draft: Draft; close: () => void; scan: () => void; stale: () => void
+}) {
+  const [result, set] = useState<Receipt>()
+  const [error, setError] = useState('')
+  const [busy, start] = useState(false)
+  const [simulated, simulate] = useState(false)
+  async function post() {
+    start(true)
+    try {
+      set(await client.call({ op: result?.uncertain ? 'reconcile' : 'post', draft }) as Receipt)
+    } catch (error) {
+      setError((error as Error).message)
+      stale()
+    } finally { start(false) }
+  }
+  return <Dialog title={result?.commentId ? 'Comment confirmed' : 'Review correction'} close={close} busy={busy}>
+    <div className="row target"><MessageSquareText/><strong>{item.key}</strong> {item.title}</div>
+    {result?.commentId ? <>
+      <div className="success"><FileCheck2/>{client.demo ? 'Simulated comment saved in this preview.' : 'Jira confirmed your comment.'}</div>
+      <p>The conflict is still open. Edit the Jira implementation fact, then rescan to verify the correction.</p>
+      {!client.demo && <button className="text" onClick={() => client.open(result.url!)}>Open comment #{result.commentId}<ExternalLink/></button>}
+    </> : <>
+      <p>{client.demo ? 'Local simulation. Nothing will be sent to Jira.' : 'You will post this exact comment under your name. Check that everyone who can read this issue may see the decision details.'}</p>
+      <article className="draft">{draft.text}</article>
+      {client.demo && !result && <button className="text" disabled={simulated || busy} onClick={() => {
+        client.demo!.mutate('rule', item.key); simulate(true); stale()
+      }}><FlaskConical/>{simulated ? 'Rule changed since preview' : 'Simulate a changed rule before posting'}</button>}
+      {result?.uncertain && <p className="notice">Jira has not confirmed delivery. Check for the original comment before taking further action. Repeat posting is blocked.</p>}
+    </>}
+    {error && <p role="alert" className="error">{error}</p>}
+    <footer>
+      <button disabled={busy} onClick={close}>{result?.commentId ? 'Close' : 'Cancel'}</button>
+      {error || result?.commentId ? <button className="primary" onClick={scan}><RefreshCw/>Rescan</button>
+        : <button className="primary" disabled={busy} onClick={post}><MessageSquareText/>{busy ? 'Checking…' : result?.uncertain ? 'Check delivery' : client.demo ? 'Simulate comment' : 'Post comment'}</button>}
+    </footer>
+  </Dialog>
+}
+export function Simulation({ item, close, change }: { item?: Finding; close: () => void; change: (value: string) => void }) {
+  const key = item?.key ?? 'EXP-101'
+  const [value, edit] = useState(client.demo!.value(key))
+  const comments = client.demo!.comments(key)
+  return <Dialog title="Local preview" close={close}>
+    <p>These are editable fictional records. Try a change, then scan to see its effect. Reloading resets this preview.</p>
+    <h3>{key} · {item?.title}</h3>
+    <form className="row simulate" onSubmit={e => { e.preventDefault(); change('fact:' + value) }}>
+      <label>Planned days<input value={value} onChange={e => edit(e.target.value)} maxLength={40} /></label>
+      <button className="primary">Save Jira fact</button>
+    </form>
+    <h3 className="row"><BookOpen/>Confluence · DATA-04</h3>
+    <div className="options">
+      <button onClick={() => change('rule')}>Change maximum</button>
+      <button onClick={() => change('edit')}>Edit unrelated text</button>
+      <button onClick={() => change('deny')}>Revoke page access</button>
+      <button onClick={() => change('restore')}>Restore access</button>
+    </div>
+    {comments.map((c, i) => <details key={i}><summary>Simulated comment #{i + 1}</summary><article className="draft">{c}</article></details>)}
+    <footer><button onClick={() => change('reset')}><RefreshCw/>Reset preview</button></footer>
+  </Dialog>
+}

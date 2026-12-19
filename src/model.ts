@@ -18,6 +18,7 @@ export type Row = { cells: string[]; heading: string; excerpt: string; malformed
 export type Comparison = {
   status: Status; reason: string; rule?: Row; fact?: Row
   limitHours?: number; planHours?: number; checked: number; unchecked: number
+  allowedRegions?: string[]; plannedRegion?: string
   check: string; ruleHash: string; factHash: string
 }
 export type Finding = Comparison & {
@@ -25,6 +26,7 @@ export type Finding = Comparison & {
   pageId?: string; pageTitle?: string; pageUrl?: string; version?: number; decisionId?: string
   updated: string; scanned: string; resolved: boolean; priorConflict: boolean
   freshness: 'current' | 'unknown' | 'changed'; fingerprint: string
+  change?: string
 }
 export type Board = {
   project: Project; issueKey?: string; items: Finding[]; total: number; truncated: number

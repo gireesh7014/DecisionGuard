@@ -22,10 +22,13 @@ export async function compare(issue: Issue, page: Page, decisionId: string): Pro
     hash(group.map(r => [r.cells, r.malformed]))))
   const rule = rules.length === 1 ? rules[0] : undefined
   const fact = facts.length === 1 ? facts[0] : undefined
-  const check = [decisionId, rule?.cells[2], rule?.cells[3]].join('/')
+  const check = [decisionId, rule?.cells[2], rule?.cells[3], rule?.cells[4]].join('/')
+  let allowedRegions: string[] | undefined
+  let plannedRegion: string | undefined
   function finish(status: Status, reason: string, limitHours?: number, planHours?: number): Comparison {
     const checked = Number(status === 'conflict' || status === 'pass')
-    return { status, reason, rule, fact, checked, unchecked: 1 - checked, check, ruleHash, factHash, limitHours, planHours }
+    return { status, reason, rule, fact, checked, unchecked: 1 - checked, check, ruleHash, factHash,
+      limitHours, planHours, allowedRegions, plannedRegion }
   }
   if (!rule || rule.malformed || !rule.cells[0]) return finish('review', rules.length > 1
     ? 'Multiple or ambiguous decision rows. Keep one approved rule per ID.'
@@ -34,7 +37,16 @@ export async function compare(issue: Issue, page: Page, decisionId: string): Pro
   if (status.toLowerCase() !== 'approved') return finish('review', 'This decision is not approved.')
   if (!token.test(subject) || !token.test(attribute)) return finish('review', 'Give the decision one unambiguous subject and attribute.')
   const limit = hours(maximum, unit)
-  if (operator !== '<=' || limit === undefined) return finish('review', 'Use a numeric maximum (<=) in hours or days.')
+  const region = /^[a-z]{2}(?:-[a-z0-9]+){0,4}$/i
+  if (operator === 'in' && unit === 'region' && attribute === 'storage_region') {
+    const values = maximum.split(',').map(v => v.trim().toLowerCase())
+    if (values.some(v => !region.test(v)) || new Set(values).size !== values.length) {
+      return finish('review', 'Specify distinct, comma-separated region codes.')
+    }
+    allowedRegions = values
+  } else if (operator !== '<=' || limit === undefined || attribute === 'storage_region') {
+    return finish('review', 'Use a numeric maximum (<=) in hours or days, or an allowed storage region list.')
+  }
   if (!fact || fact.malformed || !fact.cells[0]) return finish('review', facts.length > 1
     ? 'Multiple or ambiguous implementation rows. Keep one fact per decision ID.'
     : 'Add an Implementation facts heading and a complete matching Jira table.', limit)
@@ -43,6 +55,14 @@ export async function compare(issue: Issue, page: Page, decisionId: string): Pro
   if (subject !== plannedSubject || attribute !== plannedAttribute) {
     return finish('unrelated', 'The Jira subject or attribute differs from the decision. No comparison applies.', limit)
   }
+  if (allowedRegions) {
+    if (plannedUnit !== 'region' || !region.test(value)) return finish('review', 'Specify a single planned storage region code.')
+    plannedRegion = value.toLowerCase()
+    return allowedRegions.includes(plannedRegion)
+      ? finish('pass', `${value} is an approved storage region.`)
+      : finish('conflict', `${value} is outside the approved storage regions.`)
+  }
+  if (limit === undefined) return finish('review', 'Missing duration limit.')
   const plan = hours(value, plannedUnit)
   if (plan === undefined) return finish('review', 'Enter a single planned duration in hours or days.', limit)
   const delta = Math.round((plan - limit) * 1000) / 1000

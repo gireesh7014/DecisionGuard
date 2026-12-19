@@ -3,7 +3,8 @@ import type { Client, Output } from '../src/model'
 
 export const client: Client = {
   async call(data) {
-    const response = await invoke<{ result: Output; error?: string }>('decisionGuard', data)
+    const raw = await invoke<{ result: Output; error?: string }>('decisionGuard', data)
+    const response = 'body' in raw ? raw.body : raw
     if (response.error) throw new Error(response.error)
     return response.result
   },

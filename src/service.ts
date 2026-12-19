@@ -22,6 +22,18 @@ type History = { last: Finding; open: boolean; resolved: boolean }
 type Attempt = { actor: string; commentId?: string }
 const changed = 'The evidence has changed or is unavailable. Rescan before reviewing another comment.'
 
+function describeChange(last: Finding | undefined, current: Finding) {
+  if (!last?.checked || !current.checked) return undefined
+  const changes: string[] = []
+  if (last.ruleHash !== current.ruleHash) {
+    changes.push(`Approved rule changed from ${last.rule!.cells.slice(5).join(' ')} to ${current.rule!.cells.slice(5).join(' ')}.`)
+  }
+  if (last.factHash !== current.factHash) {
+    changes.push(`Jira plan changed from ${last.fact!.cells.slice(3).join(' ')} to ${current.fact!.cells.slice(3).join(' ')}.`)
+  }
+  return changes.join(' ') || last.change
+}
+
 export class Guard {
   private prefix: string
   constructor(private products: Products, private db: Store, private actor: string,
@@ -68,7 +80,7 @@ export class Guard {
     } catch (error) {
       // No cached titles, excerpts, page IDs or decision IDs on a failed source read.
       return {
-        id: issue?.id ?? crypto.randomUUID(), issueId: issue?.id ?? '', key: issue?.key ?? '',
+        id: await hash(['inaccessible', link.issueId]), issueId: issue?.id ?? '', key: issue?.key ?? '',
         title: issue?.title ?? 'Restricted or missing Jira issue', issueUrl: issue?.url ?? '',
         updated: issue?.updated ?? '', status: 'unavailable', reason: message(error), checked: 0,
         unchecked: 1, ruleHash: '', factHash: '', check: '', fingerprint: '', scanned,
@@ -88,6 +100,7 @@ export class Guard {
       fingerprint, scanned, resolved, priorConflict,
       freshness: history && history.last.fingerprint !== fingerprint ? 'changed' : 'current',
     }
+    finding.change = describeChange(history?.last, finding)
     if (record) {
       await this.db.set(storageKey, {
         last: finding,
@@ -122,9 +135,11 @@ export class Guard {
     const operation = await hash(['comment', this.prefix, f.fingerprint])
     const text = [
       `DecisionGuard · Correction plan for ${f.key}`,
-      `Approved ${f.decisionId} · ${subject} / ${attr} must be at most ${max} ${unit}.`,
-      `Jira currently specifies ${value} ${plannedUnit}. ${f.reason}`,
-      `Next step — update the Implementation facts row to ${max} ${unit} or less, align the implementation, then rescan in DecisionGuard.`,
+      f.allowedRegions
+        ? `Approved ${f.decisionId} · ${subject} / ${attr} must be one of ${max}.`
+        : `Approved ${f.decisionId} · ${subject} / ${attr} must be at most ${max} ${unit}.`,
+      `Jira currently specifies ${f.plannedRegion ?? (value + ' ' + plannedUnit)}. ${f.reason}`,
+      `Next step — update the Implementation facts row to ${f.allowedRegions ? 'an approved region such as ' + f.allowedRegions[0] : max + ' ' + unit + ' or less'}, align the implementation, then rescan in DecisionGuard.`,
       `Decision: ${f.pageUrl}`,
       `Issue: ${f.issueUrl}`,
       `Review ID: ${operation.slice(0, 16)}`,

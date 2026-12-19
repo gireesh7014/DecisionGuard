@@ -1,0 +1,72 @@
+import { chromium } from 'playwright-core'
+import { createServer } from 'vite'
+import { strict as assert } from 'node:assert'
+
+async function main() {
+  const server = await createServer({ mode: 'preview-local', server: { host: '127.0.0.1', port: 0 } })
+  await server.listen()
+  try {
+    const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge', headless: true })
+    try {
+      const p = await browser.newPage({ viewport: { width: 1360, height: 900 } })
+      const errors: string[] = []
+      p.on('pageerror', error => errors.push(error.message))
+      p.setDefaultTimeout(12000)
+      await p.goto(server.resolvedUrls!.local[0])
+      const button = (name: string) => p.getByRole('button', { name, exact: true })
+      const click = (name: string) => button(name).click()
+      const see = (value: string) => p.getByText(value, { exact: true }).first().waitFor()
+      await see('2 checked · 2 unchecked')
+      assert.equal(await p.locator('.issue').count(), 4)
+      assert.ok(await button('Explain with Rovo').isDisabled())
+      await p.screenshot({ path: '.artifacts/desktop.png', fullPage: true })
+      await click('Setup guide')
+      assert.equal(await p.locator('table:visible').count(), 2)
+      await p.keyboard.press('Escape')
+      await click('Link issue')
+      await p.getByLabel('Issue key').fill('EXP-101')
+      await p.getByLabel('Confluence page URL or ID').fill('204')
+      await click('Find decisions')
+      await click('Save and scan')
+      await p.locator('dialog').waitFor({ state: 'hidden' })
+      await p.locator('.issue').filter({ hasText: 'EXP-101' }).click()
+      await click('Review correction')
+      await see('Simulate comment')
+      await p.screenshot({ path: '.artifacts/review.png', fullPage: true })
+      await click('Simulate a changed rule before posting')
+      await click('Simulate comment')
+      await p.getByRole('alert').filter({ hasText: 'Rescan' }).waitFor()
+      await p.locator('dialog').getByText('Rescan', { exact: true }).click()
+      await see('14 days')
+      await click('Review correction')
+      await click('Simulate comment')
+      await see('Comment confirmed')
+      await p.locator('dialog footer').getByText('Close').click()
+      await click('Edit demo sources')
+      await p.getByLabel('Planned days').fill('14')
+      await click('Save Jira fact')
+      await click('Rescan')
+      await see('Resolved on rescan')
+      await click('Edit demo sources')
+      await click('Revoke page access')
+      await click('Rescan')
+      await see('0 checked · 4 unchecked')
+      assert.equal(await p.locator('.issue').filter({ hasText: 'DATA-04' }).count(), 0)
+      await click('Edit demo sources')
+      await click('Reset preview')
+      await see('2 checked · 2 unchecked')
+      await p.getByLabel('Filter findings').selectOption('unrelated')
+      await see('No matching checks')
+      await p.getByLabel('Filter findings').selectOption('all')
+      await p.locator('.issue').first().click()
+      for (const width of [1024, 768, 390, 320]) {
+        await p.setViewportSize({ width, height: 844 })
+        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'horizontal overflow at ' + width)
+        if (width === 390) await p.screenshot({ path: '.artifacts/mobile.png', fullPage: true })
+      }
+      assert.deepEqual(errors, [])
+      console.log('Browser checks passed: setup, linking, preview, stale rejection, confirmation, resolution, access, filtering and responsive layout.')
+    } finally { await browser.close() }
+  } finally { await server.close() }
+}
+main().catch(error => { console.error(error); process.exitCode = 1 })
