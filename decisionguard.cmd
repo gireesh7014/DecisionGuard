@@ -11,6 +11,7 @@ echo Use decisionguard.cmd demo, check, browser, build or forge [command].
 exit /b 1
 
 :forge
+set "FORGE_DISABLE_ANALYTICS=1"
 call forge.cmd %2 %3 %4 %5 %6 %7 %8 %9
 exit /b %errorlevel%
 

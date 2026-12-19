@@ -7,7 +7,8 @@
     "strict": true,
     "jsx": "react-jsx",
     "skipLibCheck": true,
-    "noEmit": true,
+    "rootDir": ".",
+    "outDir": ".artifacts/typescript",
     "types": ["node", "vite/client"],
     "paths": { "@client": ["./ui/live.ts"] }
   },

@@ -92,8 +92,7 @@ permissions:
     - read:page:confluence
     - storage:app
 app:
-  # Replace with the ARI returned by forge register before deploying.
-  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000000
+  id: ari:cloud:ecosystem::app/244620ce-cc71-4dd1-96d9-da7642d476be
   compatibility:
     jira:
       required: true

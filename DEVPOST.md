@@ -1,0 +1,41 @@
+# DecisionGuard
+
+**Tagline** · Catch a changed decision before the team ships work based on the old one.
+
+**Category** · Apps for Software Teams
+
+**Submission status** · Draft. Before submitting, insert the real production installation link, the public YouTube URL and the judge instructions. Remove this status paragraph after verifying the release.
+
+## Inspiration
+
+A team reduces customer export retention to 30 days in Confluence. The Jira implementation ticket still says 90. Both records can look correct in isolation. A lead preparing a release needs to see the difference, decide what to change and verify that the ticket caught up.
+
+## What it does
+
+DecisionGuard brings a focused decision review into Jira. Link an issue to an approved Confluence decision, scan the project, and see the exact rule next to the planned value. A 90-day plan against a 30-day maximum shows a 60-day gap. A backup with the same duration stays outside that check. Missing values stay visible.
+
+When the reviewer chooses a correction, DecisionGuard shows the complete Jira comment before posting. If the evidence changes during review, the draft is blocked. A human updates the Jira facts and a fresh comparison verifies the correction.
+
+## How we built it
+
+Forge hosts the Jira project page, issue panel, TypeScript resolvers, KVS records and Rovo agent. React Custom UI presents the evidence. Jira and Confluence reads run with the caller’s access. The service parses native tables, matches an explicit decision ID, subject and attribute, normalizes hours and days, and checks permitted storage regions. The comparison is deterministic. No external inference service is required.
+
+## The hard part
+
+The difficult case is a moving target. A page version can change because someone fixed a typo. A policy change can make a draft obsolete. We track the relevant rows independently of the version, reread the sources before commenting, and reserve the operation before sending it. When delivery is uncertain, the app looks for the existing comment. A comment alone cannot close the finding.
+
+## Scope and impact
+
+The initial audience is an engineering lead checking up to four high-risk tickets before release. In the fictional walkthrough, one contradiction warrants a correction, one check passes, and two issues remain unchecked. The reviewer can see the limits of the result. A future pilot could measure the time to verify a changed rule and the number of stale implementation facts caught before release.
+
+## Optional Best Agents write-up
+
+Include this section and select **Best Agents** only after recording a successful live tool invocation.
+
+DecisionGuard Analyst is a Forge `rovo:agent` with three read-only tools. It can fetch issue evidence, assess a project’s linked issues or preview a correction. It uses the same user-authorized service as the Jira UI and is instructed to cite the issue and page, explain gaps and stay within the checked scope. Comment approval remains in Jira.
+
+## Submission checklist
+
+- Test the production link as a non-contributor admin on another authorized site. Supply [installation and sample steps](JUDGES.md) in a location the judges can access.
+- Record actual Jira, Confluence and verified agent interactions using the [script](DEMO_SCRIPT.md). Keep the public YouTube video under five minutes.
+- Confirm the project, category, optional bonus evidence, team information, rights and required fields against the [official rules](https://codegeist2026.devpost.com/rules). Submit through [Devpost](https://codegeist2026.devpost.com/) before the deadline. Maintain installation access through judging.
