@@ -1,12 +1,12 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import api, { type Route } from '@forge/api'
-import { handler, evidence, assess, preview } from '../src/index'
+import { handler, evidence, assess, preview, impact } from '../src/index'
 import { storage } from '../src/forge'
 import { sandbox } from '../ui/fixtures'
 import type { Board, Draft, Receipt, RequestData } from '../src/model'
 
-test('resolver and all three Rovo handlers use real Forge routes with simulated product responses', async t => {
+test('resolver and all four Rovo handlers use real Forge routes with simulated product responses', async t => {
   const { project, issues, source, store, records } = sandbox()
   const origin = 'https://demo.atlassian.net'
   let posted = 0
@@ -62,6 +62,10 @@ test('resolver and all three Rovo handlers use real Forge routes with simulated 
   assert.equal(report.checked, 2)
   const plan = await preview(input, context)
   assert.match(plan.draft!, /90 days/)
+  const whatIf = await impact({ ...input, maximum: '14', unit: 'days' }, {principal: { accountId: context.accountId }})
+  assert.deepEqual(whatIf.projection?.newlyAffected, ['EXP-102'])
+  assert.equal(whatIf.projection?.excluded, 2)
+  assert.deepEqual(whatIf.findings, [])
   assert.equal(records.size, 1)
   assert.equal(posted, 0)
   const spoofed = await handler({ call: { functionKey: 'decisionGuard', payload: { op: 'scan' } }, context })

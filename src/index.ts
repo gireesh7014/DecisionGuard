@@ -3,6 +3,7 @@ import { Guard } from './service'
 import { atlassian, getProject, storage } from './forge'
 import { labels, message, UserError, type RequestData } from './model'
 import { issueKey, numeric } from './validation'
+import { projectLimit } from './impact'
 
 const resolver = new Resolver()
 resolver.define<RequestData>('decisionGuard', async ({ context, payload }) => {
@@ -19,25 +20,30 @@ resolver.define<RequestData>('decisionGuard', async ({ context, payload }) => {
 })
 export const handler = resolver.getDefinitions()
 
-type Inputs = { issueKey?: string; context?: { issueKey?: string } }
-type Invocation = { accountId?: string }
-function action(kind: 'project' | 'issue' | 'draft') {
-  return async (input: Inputs, context: Invocation) => {
+type Inputs = { issueKey?: string; context?: { issueKey?: string }; maximum?: string; unit?: string }
+type Invocation = { accountId?: string; principal?: { accountId?: string } }
+async function action(kind: 'project' | 'issue' | 'draft' | 'impact', input: Inputs, context: Invocation) {
     try {
-      if (!context.accountId) throw new UserError('Run this action as a signed-in Jira user.')
+      const actor = context.principal?.accountId ?? context.accountId
+      if (!actor) throw new UserError('Run this action as a signed-in Jira user.')
       const products = await atlassian()
       const anchor = await products.issue(issueKey(input.issueKey ?? input.context?.issueKey))
-      const guard = new Guard(products, storage, context.accountId, anchor.project)
-      const board = await guard.scan(false, kind === 'project' ? undefined : anchor.id)
-      const item = board.items[0]
+      const guard = new Guard(products, storage, actor, anchor.project)
+      const board = await guard.scan(false, kind === 'project' || kind === 'impact' ? undefined : anchor.id)
+      const item = board.items.find(i => i.issueId === anchor.id)
+      if (kind === 'impact' && !item) throw new UserError('Choose a linked Jira issue with an approved duration rule.')
+      const projection = kind === 'impact' ? projectLimit(board, item!, input.maximum ?? '', input.unit ?? '') : undefined
       const draft = kind === 'draft' && item?.status === 'conflict'
         ? (await guard.draft(anchor.id, item.fingerprint)).text : undefined
       return {
-        project: board.project.key, checked: board.checked, unchecked: board.unchecked,
+        project: board.project.key, checked: projection?.checked ?? board.checked, unchecked: projection?.excluded ?? board.unchecked,
         truncated: board.truncated, totalLinked: board.total, scanned: board.scanned,
-        note: !item ? 'No link configured for this scope.' : 'Read only. No changes made.',
-        draft,
-        findings: board.items.map(f => ({
+        note: !board.total ? 'No link configured for this scope.' : projection
+          ? 'Hypothetical only. No decision or issue was changed. Cite only the projected comparisons.'
+          : 'Read only. No changes made.',
+        draft, projection,
+        // A projection carries its own scoped records and citations.
+        findings: projection ? [] : board.items.map(f => ({
           issueKey: f.key, issueUrl: f.issueUrl, pageUrl: f.pageUrl, version: f.version, decisionId: f.decisionId,
           outcome: labels[f.status], reason: f.reason, rule: f.rule?.excerpt, fact: f.fact?.excerpt,
           limitHours: f.limitHours, plannedHours: f.planHours,
@@ -45,8 +51,8 @@ function action(kind: 'project' | 'issue' | 'draft') {
         })),
       }
     } catch (error) { return { error: message(error) } }
-  }
 }
-export const evidence = action('issue')
-export const assess = action('project')
-export const preview = action('draft')
+export function evidence(input: Inputs, context: Invocation) { return action('issue', input, context) }
+export function assess(input: Inputs, context: Invocation) { return action('project', input, context) }
+export function preview(input: Inputs, context: Invocation) { return action('draft', input, context) }
+export function impact(input: Inputs, context: Invocation) { return action('impact', input, context) }

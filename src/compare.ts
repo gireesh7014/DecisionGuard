@@ -7,7 +7,7 @@ export async function hash(value: unknown) {
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
 }
 
-function hours(value: string, unit: string) {
+export function hours(value: string, unit: string) {
   if (!/^(0|[1-9]\d{0,8})(\.\d{1,3})?$/.test(value)) return undefined
   const multiplier = ({ hour: 1, hours: 1, day: 24, days: 24 } as Record<string, number>)[unit.toLowerCase()]
   // Work in thousandths to keep equivalent decimal durations on the same boundary.

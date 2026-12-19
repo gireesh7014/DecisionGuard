@@ -31,7 +31,7 @@ function describeChange(last: Finding | undefined, current: Finding) {
   if (last.factHash !== current.factHash) {
     changes.push(`Jira plan changed from ${last.fact!.cells.slice(3).join(' ')} to ${current.fact!.cells.slice(3).join(' ')}.`)
   }
-  return changes.join(' ') || last.change
+  return changes.join(' ') || undefined
 }
 
 export class Guard {
@@ -49,25 +49,37 @@ export class Guard {
     }
     return issue
   }
-  private async editLinks(issue: Issue, link?: Link) {
-    if (!await this.products.permission(issue.id, 'EDIT_ISSUES')) {
-      throw new UserError('You need Edit Issues permission to change this link.')
+  private async targets(input: string) {
+    if (typeof input !== 'string' || input.length > 300) throw new UserError('Enter up to four Jira keys.')
+    const keys = [...new Set(input.trim().split(/[\s,]+/).map(issueKey))]
+    if (keys.length > LIMIT || (this.panel && keys.length !== 1)) throw new UserError('Choose up to four issues in the project or one in the issue panel.')
+    const issues: Issue[] = []
+    for (let i = 0; i < keys.length; i += 2) {
+      issues.push(...await Promise.all(keys.slice(i, i + 2).map(key => this.issue(key))))
+    }
+    return [...new Map(issues.map(issue => [issue.id, issue])).values()]
+  }
+  private async editLinks(issues: Issue[], source?: Pick<Link, 'pageId' | 'decisionId'>) {
+    for (const issue of issues) {
+      if (!await this.products.permission(issue.id, 'EDIT_ISSUES')) {
+        throw new UserError(`You need Edit Issues permission on ${issue.key}. No links changed.`)
+      }
     }
     const lock = this.prefix + 'updating'
     if (!await this.db.claim(lock, { actor: this.actor }, true)) throw new UserError('Another edit is in progress. Retry shortly.')
     try {
-      const others = (await this.links()).filter(item => item.issueId !== issue.id)
-      if (link && others.length >= LIMIT) throw new UserError('Four issues are linked. Unlink an issue to make room.')
-      if (link) others.push(link)
+      const others = (await this.links()).filter(item => !issues.some(issue => item.issueId === issue.id))
+      if (source && others.length + issues.length > LIMIT) throw new UserError('Four issues per project. Unlink an issue to make room.')
+      if (source) others.push(...issues.map(issue => ({issueId: issue.id, ...source})))
       await this.db.set(this.prefix + 'links', others)
     } finally { await this.db.remove(lock) }
   }
   async inspect(key: string, page: string): Promise<Inspection> {
-    const issue = await this.issue(issueKey(key))
+    const issues = await this.targets(key)
     const source = await this.products.page(pageId(page, this.products.origin))
     const ids = choices(source.doc)
     if (!ids.length) throw new UserError('No decision table found. Copy the template into a native Confluence table and publish it.')
-    return { issue: issue.title, page: source.title, pageId: source.id, version: source.version, ids }
+    return { issues: issues.map(({key, title}) => ({key, title})), page: source.title, pageId: source.id, version: source.version, ids }
   }
   private async evaluate(link: Link, record: boolean, pages: Map<string, Promise<Page>>): Promise<Finding> {
     let issue: Issue | undefined
@@ -189,14 +201,14 @@ export class Guard {
       case 'scan': return this.scan(true)
       case 'inspect': return this.inspect(request.key, request.page)
       case 'link': {
-        const issue = await this.issue(issueKey(request.key))
+        const issues = await this.targets(request.key)
         const page = await this.products.page(pageId(request.page, this.products.origin))
         if (!choices(page.doc).includes(request.decisionId)) throw new UserError('Reload the page and select a current decision ID.')
-        await this.editLinks(issue, { issueId: issue.id, pageId: page.id, decisionId: request.decisionId })
+        await this.editLinks(issues, { pageId: page.id, decisionId: request.decisionId })
         return this.scan(true)
       }
       case 'unlink':
-        await this.editLinks(await this.issue(numeric(request.issueId)))
+        await this.editLinks([await this.issue(numeric(request.issueId))])
         return this.scan(true)
       case 'preview': return this.draft(request.issueId, request.fingerprint)
       case 'post':

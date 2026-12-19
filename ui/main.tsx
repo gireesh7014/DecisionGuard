@@ -3,11 +3,12 @@ import { createRoot } from 'react-dom/client'
 import {
   AlertTriangle, ArrowRight, BookOpen, Bookmark, CheckCircle2, ChevronRight,
   CircleDashed, CircleHelp, Clock3, CloudOff, ExternalLink, FlaskConical, FolderKanban,
-  Info, Link2, ListFilter, LoaderCircle, Plus, RefreshCw, ScanLine, Sparkles,
+  Info, Link2, ListFilter, LoaderCircle, Plus, RefreshCw, ScanLine, Sparkles, GitCompareArrows,
 } from 'lucide-react'
 import { client } from '@client'
 import { labels, type Board, type Draft, type Finding, type Status } from '../src/model'
 import { Dialog, Guide, LinkForm, Review, Simulation } from './dialogs'
+import { Impact } from './Impact'
 import './style.css'
 
 const icons = { conflict: AlertTriangle, pass: CheckCircle2, review: CircleHelp, unrelated: CircleDashed, unavailable: CloudOff }
@@ -33,7 +34,8 @@ function Stats({ board }: { board: Board }) {
   </div>
 }
 
-function Evidence({ item: f, manage, review, demo, busy, stale, rovo, explain, scan }: {
+function Evidence({ item: f, manage, review, demo, busy, stale, rovo, explain, scan, simulate }: {
+  simulate: () => void
   item: Finding; manage: () => void; review: () => void; demo: () => void
   busy: boolean; stale: boolean; rovo: boolean; explain: () => void; scan: () => void
 }) {
@@ -59,7 +61,10 @@ function Evidence({ item: f, manage, review, demo, busy, stale, rovo, explain, s
       {f.issueId && <button className="text muted" onClick={manage} disabled={busy}><Link2/>Manage link</button>}
     </div>
     <div className="row evidence-meta"><span>{f.decisionId ?? 'Source restricted'}</span><span className="dot"/>{f.key || 'Unknown issue'}</div>
-    <h3 className="subject">{title}</h3>
+    <div className="between subjectline"><h3 className="subject">{title}</h3>
+      {f.limitHours !== undefined && <button className="text try-limit" disabled={busy || stale} onClick={simulate}>
+        <GitCompareArrows/>Preview limit change</button>}
+    </div>
     {f.status !== 'unavailable' && <div className="bars">{bars.map(({ icon: Source, product, href, n, hint, value, ref }, i) =>
       <div key={product} className={'bar ' + (i ? f.status : 'link')}>
         <div className="between">
@@ -159,7 +164,7 @@ function App() {
           <button className="primary" disabled={busy} onClick={scan}>{busy ? <LoaderCircle className="spin"/> : <ScanLine/>}{busy ? 'Checking…' : panel ? 'Scan issue' : 'Scan issues'}</button>
         </div>
       </div>
-      {error && <div role="alert" className="error between">{error}<button onClick={scan}>Retry</button></div>}
+      {error && <div role="alert" className="error between">{error}<button onClick={scan} disabled={busy}>Retry</button></div>}
       {stale && board && <div role="status" className="notice between"><span>Previous results may be out of date. Rescan before acting.</span><button onClick={scan} disabled={busy}>Rescan</button></div>}
       {!board && busy && <div role="status" className="empty"><LoaderCircle className="spin"/>Reading linked sources…</div>}
       {board && !board.total && <section className="card empty">
@@ -174,12 +179,15 @@ function App() {
         <div className="workspace">
           {!panel && <section className="card findings">
             <div className="between list-head"><h2>Findings</h2>
-              <label className="filter"><ListFilter/><select aria-label="Filter findings" value={filter} onChange={e => setFilter(e.target.value)}>
+              <label className="filter"><ListFilter/><select disabled={busy} aria-label="Filter findings" value={filter} onChange={e => setFilter(e.target.value)}>
                 {filters.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
               </select></label>
             </div>
             <div className="columns"><span>Jira issue</span><span>Decision</span><span>Result</span><span/></div>
-            {items.map(i => <button className="issue" key={i.id} aria-pressed={item === i} onClick={() => select(i.id)}>
+            {items.map(i => <button className="issue" key={i.id} disabled={busy} aria-pressed={item === i} onClick={() => {
+              select(i.id)
+              if (window.innerWidth <= 900) requestAnimationFrame(() => document.querySelector('.evidence')?.scrollIntoView({ block: 'nearest' }))
+            }}>
               <span className="issue-title"><span className="key"><Bookmark/>{i.key || 'Restricted'}</span>{i.title}</span>
               <span className="decision">{i.decisionId || '—'}</span>
               <Badge item={i}/><ChevronRight/>
@@ -192,6 +200,7 @@ function App() {
             <small>{board.unchecked ? 'Unchecked issues need review, lack access, or have no matching rule.' : 'All linked issues received a supported comparison.'}</small></div>
           </section>}
           {item && <Evidence key={item.id} item={item} manage={() => show('manage')} review={review} busy={busy}
+            simulate={() => show('impact')}
             stale={stale} rovo={rovo} demo={preview} scan={scan}
             explain={() => run(() => client.explain(item.key))}/>}
         </div>
@@ -202,13 +211,16 @@ function App() {
       </>}
     </main>
     {modal === 'guide' && <Dialog title="Setup guide" close={close}><Guide/></Dialog>}
+    {modal === 'impact' && board && item && <Impact board={board} item={item} close={close} inspect={key => {
+      select(board.items.find(f => f.key === key)!.id); setFilter('all'); close()
+    }}/>}
     {modal === 'demo' && <Simulation item={item} close={close} change={value => {
       client.demo!.mutate(value, item?.key ?? '')
       if (value === 'reset') { select(''); scan() }
       else { close(); setStale(true) }
     }}/>}
     {board && ['link','manage'].includes(modal) && <LinkForm board={board} item={modal === 'manage' ? item : undefined} close={close}
-      saved={next => { select(next.items.at(-1)?.id ?? ''); saved(next) }}/>}
+      saved={next => { select(next.items.find(i => i.status === 'conflict')?.id ?? next.items[0]?.id ?? ''); saved(next) }}/>}
     {modal === 'review' && draft && item && <Review draft={draft} item={item} scan={scan} close={close} stale={() => setStale(true)}/>}
   </div>
 }

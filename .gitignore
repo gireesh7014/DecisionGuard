@@ -6,5 +6,6 @@ node_modules/
 dist/
 preview/
 .artifacts/
+security-audit-artifacts/
 *.log
 .DS_Store

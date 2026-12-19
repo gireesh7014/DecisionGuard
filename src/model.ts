@@ -32,7 +32,7 @@ export type Board = {
   project: Project; issueKey?: string; items: Finding[]; total: number; truncated: number
   checked: number; unchecked: number; scanned: string
 }
-export type Inspection = { issue: string; page: string; pageId: string; version: number; ids: string[] }
+export type Inspection = { issues: {key: string; title: string}[]; page: string; pageId: string; version: number; ids: string[] }
 export type Draft = { operation: string; text: string; fingerprint: string; issueId: string }
 export type Receipt = { operation: string; commentId?: string; url?: string; uncertain?: boolean }
 export type RequestData =

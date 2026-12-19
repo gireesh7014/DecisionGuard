@@ -3,6 +3,7 @@ import test from 'node:test'
 import { parse } from 'yaml'
 import { readFileSync } from 'node:fs'
 import { compare } from '../src/compare'
+import { projectLimit } from '../src/impact'
 import { choices, rows } from '../src/parser'
 import { Guard, RejectedWrite } from '../src/service'
 import { FACT, RULE, sampleFact, sampleRule } from '../src/templates'
@@ -250,7 +251,49 @@ test('the named Rovo agent references only declared read tools and Custom UI res
   const { modules, app, resources } = parse(readFileSync('manifest.yml', 'utf8'))
   assert.deepEqual(app.compatibility, { jira: { required: true }, confluence: { required: false } })
   assert.deepEqual(modules['rovo:agent'][0].actions, modules.action.map((a: {key:string}) => a.key))
-  assert.equal(modules.action.length, 3)
+  assert.equal(modules.action.length, 4)
   for (const action of modules.action) assert.equal(action.actionVerb, 'GET')
   assert.equal(modules['jira:projectPage'][0].resource, resources[0].key)
+})
+
+test('limit projections honor scope, boundaries and hours without mutating records or resolving findings', async () => {
+  const { guard, records } = setup()
+  const board = await guard.scan(true)
+  const original = structuredClone({ board, records })
+  const simulate = (value: string, unit = 'days') => projectLimit(board, board.items[0], value, unit)
+  assert.deepEqual(simulate('14').newlyAffected, ['EXP-102'])
+  assert.equal(simulate('14').after, 2)
+  assert.equal(simulate('720', 'hours').after, 1)
+  assert.equal(simulate('720', 'hours').excluded, 2)
+  assert.deepEqual(simulate('90').wouldMeet, ['EXP-101'])
+  assert.throws(() => simulate('-1'))
+  assert.throws(() => simulate('14', 'weeks'))
+  assert.deepEqual({ board, records }, original)
+  board.items[1].pageId = 'another'
+  assert.equal(simulate('14').checked, 1)
+  assert.deepEqual(simulate('14').newlyAffected, [])
+})
+
+test('batch linking validates every issue before changing the project list', async () => {
+  const { guard, products, records } = setup()
+  records.set('dg:10001:links', [])
+  const key = 'exp-101, EXP-102 EXP-101, EXP-103, EXP-104'
+  assert.equal((await guard.inspect(key, '204')).issues.length, 4)
+  const request = {op: 'link' as const, key, page: '204', decisionId: 'DATA-04'}
+  products.permission = async id => id !== '103'
+  await assert.rejects(guard.run(request), /EXP-103/)
+  assert.equal((await guard.scan(false)).total, 0)
+  products.permission = async () => true
+  await assert.rejects(guard.run({...request, key: key + ', EXP-105'}), /up to four/)
+  const next = await guard.run(request) as Board
+  assert.equal(next.total, 4)
+  assert.equal(next.checked, 2)
+})
+
+test('source change is announced once and then retained only as the new baseline', async () => {
+  const { first, rules } = setup()
+  await first()
+  rules([...sampleRule.slice(0, 5), '10', 'days'])
+  assert.match((await first()).change!, /30 days to 10 days/)
+  assert.equal((await first()).change, undefined)
 })

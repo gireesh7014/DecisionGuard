@@ -70,7 +70,9 @@ export function LinkForm({ board, item, saved, close }: {
   const [decisionId, choose] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const existing = board.items.some(i => i.key && i.key === key.toUpperCase().trim())
+  const existing = info?.issues.filter(issue => board.items.some(i => i.key === issue.key)).map(issue => issue.key)
+  const multiple = !item && !board.issueKey
+  const [confirmRemove, setConfirmRemove] = useState(false)
   async function submit() {
     setBusy(true)
     setError('')
@@ -88,25 +90,28 @@ export function LinkForm({ board, item, saved, close }: {
   }
   return <Dialog title={item ? 'Manage link' : 'Link issue'} close={close} busy={busy}>
     <form onSubmit={event => { event.preventDefault(); void submit() }}>
-      <p>Choose a Jira issue in {board.project.name} and a published Confluence page on the same site.</p>
+      <p>{multiple ? 'Link up to four issues to one decision. Separate issue keys with commas.' : 'Choose one decision for this issue.'} Use a published Confluence page on the same site as {board.project.name}.</p>
       {client.demo && <p className="notice">Try EXP-101, EXP-102, EXP-103 or EXP-104 with page ID 204.</p>}
-      <label>Issue key<input required disabled={busy || !!board.issueKey || !!item} value={key} placeholder="EXP-101" onChange={e => { setKey(e.target.value); setInfo(undefined) }} /></label>
+      <label>Issue key{multiple ? 's' : ''}<input required disabled={busy || !multiple} value={key} placeholder={multiple ? 'EXP-101, EXP-102' : 'EXP-101'} onChange={e => { setKey(e.target.value); setInfo(undefined) }} /></label>
       <label>Confluence page URL or ID<input required disabled={busy} value={page} placeholder="Paste a page URL or numeric ID" onChange={e => { setPage(e.target.value); setInfo(undefined) }} /></label>
       {info && <>
-        <p><strong>{key.toUpperCase()} · {info.issue}</strong><br/>{info.page} · v{info.version}</p>
+        <p><strong>{info.page} · v{info.version}</strong></p>
+        {info.issues.map(issue => <div key={issue.key}><strong>{issue.key}</strong> · {issue.title}</div>)}
         <label>Decision ID<select value={decisionId} onChange={e => choose(e.target.value)}>{info.ids.map(id => <option key={id}>{id}</option>)}</select></label>
-        {existing && <p>This will replace the current link for {key.toUpperCase()}.</p>}
+        {!!existing?.length && <p>This will replace the current link for {existing.join(', ')}.</p>}
       </>}
       {error && <p role="alert" className="error">{error}</p>}
+      {confirmRemove && <p className="notice">Unlink {item?.key} from project scans? Source documents will stay unchanged.</p>}
       <footer>
         {item && <button type="button" disabled={busy} className="text danger" onClick={async () => {
-          if (!confirm('Remove this link from project scans? Source documents will stay unchanged.')) return
+          if (!confirmRemove) { setConfirmRemove(true); return }
           setBusy(true)
           try { saved(await client.call({ op: 'unlink', issueId: item.issueId }) as Board) }
           catch (e) { setError((e as Error).message) }
           finally { setBusy(false) }
-        }}>Unlink issue</button>}
-        <button className="primary" disabled={busy}>{busy ? 'Checking…' : info ? 'Save and scan' : 'Find decisions'}{info ? <Link2/> : <ArrowRight/>}</button>
+        }}>{confirmRemove ? 'Confirm unlink' : 'Unlink issue'}</button>}
+        {confirmRemove ? <button type="button" onClick={() => setConfirmRemove(false)}>Cancel</button> :
+        <button className="primary" disabled={busy}>{busy ? 'Checking…' : info ? 'Save and scan' : 'Find decisions'}{info ? <Link2/> : <ArrowRight/>}</button>}
       </footer>
     </form>
   </Dialog>
