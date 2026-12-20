@@ -7,13 +7,13 @@ import {
 } from 'lucide-react'
 import { client } from '@client'
 import { labels, type Board, type Draft, type Finding, type Status } from '../src/model'
-import { Dialog, Guide, LinkForm, Review, Simulation } from './dialogs'
+import { Dialog, Guide, LinkForm, Review, SetupStatus, Simulation } from './dialogs'
 import { Impact } from './Impact'
 import './style.css'
 
 const icons = { conflict: AlertTriangle, pass: CheckCircle2, review: CircleHelp, unrelated: CircleDashed, unavailable: CloudOff }
-const short = { conflict: 'Conflict', pass: 'Within limit', review: 'Needs review', unrelated: 'No match', unavailable: 'Unavailable' }
-const filters: [string, string][] = [['all','All issues'], ['conflict','Conflicts'], ['review','Needs review'], ['pass','Within limit'], ['unrelated','No match'], ['unavailable','Unavailable']]
+const short = { conflict: 'Conflict', pass: 'Matches rule', review: 'Needs review', unrelated: 'No match', unavailable: 'Unavailable' }
+const filters: [string, string][] = [['all','All issues'], ['conflict','Conflicts'], ['review','Needs review'], ['pass','Matches rule'], ['unrelated','No match'], ['unavailable','Unavailable']]
 const time = (value: string) => new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 function Badge({ item }: { item: Finding }) {
@@ -27,7 +27,7 @@ function Stats({ board }: { board: Board }) {
       { name: 'Linked issues', n: board.total, Icon: Link2, color: 'link' },
       { name: 'Conflicts', n: count('conflict'), Icon: AlertTriangle, color: 'conflict' },
       { name: 'Needs review', n: count('review'), Icon: CircleHelp, color: 'review' },
-      { name: 'Within limit', n: count('pass'), Icon: CheckCircle2, color: 'pass' },
+      { name: 'Matches rule', n: count('pass'), Icon: CheckCircle2, color: 'pass' },
     ].map(({ name, n, Icon, color }) => <div className="stat" key={name}>
       <span className={'tile ' + color}><Icon/></span><div><span>{name}</span><strong>{n}</strong></div>
     </div>)}
@@ -37,7 +37,7 @@ function Stats({ board }: { board: Board }) {
 function Evidence({ item: f, manage, review, demo, busy, stale, rovo, explain, scan, simulate }: {
   simulate: () => void
   item: Finding; manage: () => void; review: () => void; demo: () => void
-  busy: boolean; stale: boolean; rovo: boolean; explain: () => void; scan: () => void
+  busy: boolean; stale: boolean; rovo?: boolean; explain: () => void; scan: () => void
 }) {
   const Icon = icons[f.status]
   const limit = f.limitHours
@@ -95,7 +95,7 @@ function Evidence({ item: f, manage, review, demo, busy, stale, rovo, explain, s
       {f.status === 'unavailable' && <button onClick={scan} disabled={busy}><RefreshCw/>Retry scan</button>}
       {f.key && f.status !== 'unavailable' && <button className="rovo" disabled={!rovo || busy || stale} onClick={explain}><Sparkles/>Explain with Rovo</button>}
     </div>
-    {!rovo && f.status !== 'unavailable' && <small className="rovo-hint">{client.demo ? 'Rovo requires a connected Atlassian site.' : 'Rovo is unavailable here. You can still scan and review.'}</small>}
+    {!rovo && f.status !== 'unavailable' && <small className="rovo-hint">{client.demo ? 'Rovo requires a connected Atlassian site.' : rovo === undefined ? 'Checking Rovo availability…' : 'Rovo is unavailable here. You can still scan and review.'}</small>}
   </section>
 }
 
@@ -106,10 +106,10 @@ function App() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [stale, setStale] = useState(false)
-  const [rovo, enable] = useState(false)
+  const [rovo, enable] = useState<boolean>()
   const [modal, show] = useState('')
   const [draft, setDraft] = useState<Draft>()
-  const close = () => show('')
+  const close = () => { show(''); setDraft(undefined) }
   function saved(next: Board) {
     update(next)
     setError('')
@@ -128,10 +128,14 @@ function App() {
   }
   function scan() {
     close()
-    void run(async () => { saved(await client.call({ op: 'scan' }) as Board) }, true)
+    void run(async () => {
+      try { saved(await client.call({ op: 'scan' }) as Board) }
+      catch (error) { update(undefined); throw error }
+    }, true)
   }
   useEffect(() => {
     scan()
+    client.theme?.().catch(() => { /* The base palette works outside a themed host. */ })
     client.rovo().then(enable).catch(() => enable(false))
   }, [])
   const items = board?.items.filter(i => filter === 'all' || filter === i.status) ?? []
@@ -147,14 +151,14 @@ function App() {
   const preview = () => show('demo')
   return <div className={panel ? 'app panel' : 'app'}>
     <header className="nav"><div className="container between">
-      <div className="row"><div className="brand"><img src="./mark.svg" alt=""/>DecisionGuard</div>
-      {board && <span className="project"><FolderKanban/>{board.project.name} <span>{board.issueKey || board.project.key}</span></span>}</div>
+      <div className="row identity"><div className="brand"><img src="./mark.svg" alt=""/>DecisionGuard</div>
+      {board && <span className="project"><FolderKanban/><span className="project-name" title={board.project.name}>{board.project.name}</span> <span>{board.issueKey || board.project.key}</span></span>}</div>
       <div className="row">
         {client.demo && <button className="preview" onClick={preview} disabled={busy}><FlaskConical/>Local preview<span> · Fictional data</span></button>}
         <button className="text guide" aria-label="Setup guide" onClick={() => show('guide')}><BookOpen/><span>Setup guide</span></button>
       </div>
     </div></header>
-    <main className="container">
+    <main className="container" aria-busy={busy}>
       <div className="between heading">
         <div><h1>Decision checks</h1>
           <p>Compare Jira plans with approved Confluence decisions.</p>
@@ -164,11 +168,13 @@ function App() {
           <button className="primary" disabled={busy} onClick={scan}>{busy ? <LoaderCircle className="spin"/> : <ScanLine/>}{busy ? 'Checking…' : panel ? 'Scan issue' : 'Scan issues'}</button>
         </div>
       </div>
-      {error && <div role="alert" className="error between">{error}<button onClick={scan} disabled={busy}>Retry</button></div>}
+      {error && <div role="alert" className="error between">{error}<button disabled={busy} onClick={scan}>Retry</button></div>}
+      {board?.linkNotice && <div role="alert" className="notice">{board.linkNotice}</div>}
       {stale && board && <div role="status" className="notice between"><span>Previous results may be out of date. Rescan before acting.</span><button onClick={scan} disabled={busy}>Rescan</button></div>}
       {!board && busy && <div role="status" className="empty"><LoaderCircle className="spin"/>Reading linked sources…</div>}
       {board && !board.total && <section className="card empty">
         <div className="tile link"><Link2/></div><h2>Link your first decision</h2>
+        <SetupStatus board={board} rovo={rovo}/>
         <p>Connect Confluence on this Jira site. Add a decision table to a published page and an Implementation facts table to your Jira description.</p>
         <div className="row"><button onClick={() => show('guide')}><BookOpen/>Get templates</button>
           <button className="primary" onClick={() => show('link')}><Plus/>Link issue</button></div>
@@ -210,8 +216,8 @@ function App() {
         </div>
       </>}
     </main>
-    {modal === 'guide' && <Dialog title="Setup guide" close={close}><Guide/></Dialog>}
-    {modal === 'impact' && board && item && <Impact board={board} item={item} close={close} inspect={key => {
+    {modal === 'guide' && <Dialog title="Setup guide" close={close}><Guide board={board} rovo={rovo}/></Dialog>}
+    {modal === 'impact' && board && item && <Impact rovo={!!rovo} board={board} item={item} close={close} inspect={key => {
       select(board.items.find(f => f.key === key)!.id); setFilter('all'); close()
     }}/>}
     {modal === 'demo' && <Simulation item={item} close={close} change={value => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, BookOpen, Check, Copy, ExternalLink, FileCheck2, FlaskConical, Link2, MessageSquareText, RefreshCw, X } from 'lucide-react'
 import { client } from '@client'
 import { RULE, FACT, sampleFact, sampleRule } from '../src/templates'
@@ -6,12 +6,17 @@ import type { Board, Draft, Finding, Inspection, Receipt } from '../src/model'
 
 export function Dialog({ title, close, children, busy = false }: { title: string; close: () => void; children: ReactNode; busy?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const trigger = document.activeElement
     const el = ref.current!
     el.showModal()
-    return () => el.close()
+    el.querySelector<HTMLInputElement>('input:not(:disabled)')?.focus()
+    return () => {
+      el.close()
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus()
+    }
   }, [])
-  return <dialog ref={ref} aria-labelledby="dialog-title" onCancel={e => { e.preventDefault(); if (!busy) close() }}
+  return <dialog ref={ref} aria-busy={busy} aria-labelledby="dialog-title" onCancel={e => { e.preventDefault(); if (!busy) close() }}
     onClick={e => { if (!busy && e.target === ref.current) close() }}>
     <section className="modal">
       <header className="between"><h2 id="dialog-title">{title}</h2><button className="icon" aria-label="Close" disabled={busy} onClick={close}><X /></button></header>
@@ -44,8 +49,22 @@ function Template({ name, rows }: { name: string; rows: string[][] }) {
       <tbody>{rows.slice(1).map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{v}</td>)}</tr>)}</tbody></table></div>
   </div>
 }
-export function Guide() {
+export function SetupStatus({ board, rovo }: { board?: Board; rovo?: boolean }) {
+  const sources = board?.items.filter(item => !!item.pageUrl).length ?? 0
+  const total = board?.total ?? 0
+  return <ul className="setup-status" aria-label="Setup status">
+    <li><strong>Jira</strong>{board ? board.project.name : 'No project verified'}</li>
+    <li><strong>Confluence</strong>{!board ? 'Not checked' : !total ? 'Link a published page' :
+      sources ? `${sources} of ${total} linked checks read the page` : 'Check source access'}</li>
+    <li><strong>Scan</strong>{!total ? 'Waiting for links' : `${board!.checked} checked · ${board!.unchecked} unchecked`}</li>
+    <li><strong>Rovo</strong>{client.demo ? 'Live site only' : rovo === undefined ? 'Checking availability…' :
+      rovo ? 'Enabled on site' : 'Unavailable here'}</li>
+  </ul>
+}
+
+export function Guide({ board, rovo }: { board?: Board; rovo?: boolean }) {
   return <>
+    <SetupStatus board={board} rovo={rovo}/>
     <p>Connect Jira and Confluence on the same site. Choose a project and a space you can edit. Use native tables with one row per decision ID. The examples below are fictional.</p>
     <Template name="1. Publish in Confluence" rows={[RULE, sampleRule]} />
     <p>Use approved numeric maximums (≤ written as <code>&lt;=</code>) in hours or days. One day equals 24 hours.</p>
@@ -73,13 +92,30 @@ export function LinkForm({ board, item, saved, close }: {
   const existing = info?.issues.filter(issue => board.items.some(i => i.key === issue.key)).map(issue => issue.key)
   const multiple = !item && !board.issueKey
   const [confirmRemove, setConfirmRemove] = useState(false)
+  const [refresh, setRefresh] = useState<Board>()
+  const dismiss = () => refresh ? saved(refresh) : close()
+  async function change(write: () => Promise<Board>) {
+    try {
+      const next = await write()
+      if (!next.linkNotice) return saved(next)
+      setRefresh(next)
+      setError(next.linkNotice)
+    } catch (error) {
+      setError((error as Error).message)
+      // A transport failure can follow a committed write. Refresh before offering another edit.
+      try { setRefresh(await client.call({ op: 'scan' }) as Board) }
+      catch { setError('Could not verify the current links. Close this dialog and rescan before editing.') }
+    }
+    setInfo(undefined)
+    setConfirmRemove(false)
+  }
   async function submit() {
+    if (busy || refresh || confirmRemove) return
     setBusy(true)
     setError('')
     try {
       if (info) {
-        const next = await client.call({ op: 'link', key, page: info.pageId, decisionId }) as Board
-        saved(next)
+        await change(() => client.call({ op: 'link', linkVersion: board.linkVersion, key, page: info.pageId, decisionId }) as Promise<Board>)
       } else {
         const result = await client.call({ op: 'inspect', key, page }) as Inspection
         setInfo(result)
@@ -88,31 +124,31 @@ export function LinkForm({ board, item, saved, close }: {
     } catch (e) { setError((e as Error).message) }
     finally { setBusy(false) }
   }
-  return <Dialog title={item ? 'Manage link' : 'Link issue'} close={close} busy={busy}>
-    <form onSubmit={event => { event.preventDefault(); void submit() }}>
+  return <Dialog title={item ? 'Manage link' : 'Link issue'} close={dismiss} busy={busy}>
+    <form aria-busy={busy} onSubmit={event => { event.preventDefault(); void submit() }}>
       <p>{multiple ? 'Link up to four issues to one decision. Separate issue keys with commas.' : 'Choose one decision for this issue.'} Use a published Confluence page on the same site as {board.project.name}.</p>
       {client.demo && <p className="notice">Try EXP-101, EXP-102, EXP-103 or EXP-104 with page ID 204.</p>}
-      <label>Issue key{multiple ? 's' : ''}<input required disabled={busy || !multiple} value={key} placeholder={multiple ? 'EXP-101, EXP-102' : 'EXP-101'} onChange={e => { setKey(e.target.value); setInfo(undefined) }} /></label>
-      <label>Confluence page URL or ID<input required disabled={busy} value={page} placeholder="Paste a page URL or numeric ID" onChange={e => { setPage(e.target.value); setInfo(undefined) }} /></label>
+      <label>Issue key{multiple ? 's' : ''}<input required disabled={busy || !multiple || !!refresh} value={key} placeholder={multiple ? 'EXP-101, EXP-102' : 'EXP-101'} onChange={e => { setKey(e.target.value); setInfo(undefined) }} /></label>
+      <label>Confluence page URL or ID<input required disabled={busy || !!refresh} value={page} placeholder="Paste a page URL or numeric ID" onChange={e => { setPage(e.target.value); setInfo(undefined) }} /></label>
       {info && <>
         <p><strong>{info.page} · v{info.version}</strong></p>
         {info.issues.map(issue => <div key={issue.key}><strong>{issue.key}</strong> · {issue.title}</div>)}
-        <label>Decision ID<select value={decisionId} onChange={e => choose(e.target.value)}>{info.ids.map(id => <option key={id}>{id}</option>)}</select></label>
+        <label>Decision ID<select disabled={busy} value={decisionId} onChange={e => choose(e.target.value)}>{info.ids.map(id => <option key={id}>{id}</option>)}</select></label>
         {!!existing?.length && <p>This will replace the current link for {existing.join(', ')}.</p>}
       </>}
+      {busy && <small role="status">Checking the selected issues and decision…</small>}
       {error && <p role="alert" className="error">{error}</p>}
       {confirmRemove && <p className="notice">Unlink {item?.key} from project scans? Source documents will stay unchanged.</p>}
-      <footer>
+      {refresh ? <footer><button type="button" className="primary" onClick={dismiss}>View refreshed links</button></footer> : <footer>
         {item && <button type="button" disabled={busy} className="text danger" onClick={async () => {
           if (!confirmRemove) { setConfirmRemove(true); return }
           setBusy(true)
-          try { saved(await client.call({ op: 'unlink', issueId: item.issueId }) as Board) }
-          catch (e) { setError((e as Error).message) }
+          try { await change(() => client.call({ op: 'unlink', linkVersion: board.linkVersion, issueId: item.issueId }) as Promise<Board>) }
           finally { setBusy(false) }
         }}>{confirmRemove ? 'Confirm unlink' : 'Unlink issue'}</button>}
-        {confirmRemove ? <button type="button" onClick={() => setConfirmRemove(false)}>Cancel</button> :
+        {confirmRemove ? <button type="button" disabled={busy} onClick={() => setConfirmRemove(false)}>Cancel</button> :
         <button className="primary" disabled={busy}>{busy ? 'Checking…' : info ? 'Save and scan' : 'Find decisions'}{info ? <Link2/> : <ArrowRight/>}</button>}
-      </footer>
+      </footer>}
     </form>
   </Dialog>
 }
@@ -137,15 +173,14 @@ export function Review({ item, draft, close, scan, stale }: {
     <div className="row target"><MessageSquareText/><strong>{item.key}</strong> {item.title}</div>
     {result?.commentId ? <>
       <div className="success"><FileCheck2/>{client.demo ? 'Simulated comment saved in this preview.' : 'Jira confirmed your comment.'}</div>
-      <p>The conflict is still open. Edit the Jira implementation fact, then rescan to verify the correction.</p>
+      <p>The receipt confirms delivery only. Rescan to check whether the Jira fact now matches the decision.</p>
       {!client.demo && <button className="text" onClick={() => client.open(result.url!)}>Open comment #{result.commentId}<ExternalLink/></button>}
-    </> : <>
+    </> : result?.uncertain ? <p className="notice" role="status">Jira has not confirmed delivery. Use Check delivery to look for the original comment. Repeat posting is blocked.</p> : !error && <>
       <p>{client.demo ? 'Local simulation. Nothing will be sent to Jira.' : 'You will post this exact comment under your name. Check that everyone who can read this issue may see the decision details.'}</p>
       <article className="draft">{draft.text}</article>
       {client.demo && !result && <button className="text" disabled={simulated || busy} onClick={() => {
         client.demo!.mutate('rule', item.key); simulate(true); stale()
       }}><FlaskConical/>{simulated ? 'Rule changed since preview' : 'Simulate a changed rule before posting'}</button>}
-      {result?.uncertain && <p className="notice">Jira has not confirmed delivery. Check for the original comment before taking further action. Repeat posting is blocked.</p>}
     </>}
     {error && <p role="alert" className="error">{error}</p>}
     <footer>

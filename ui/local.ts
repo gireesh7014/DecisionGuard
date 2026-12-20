@@ -13,6 +13,7 @@ export const client: Client = {
   },
   async open() {},
   async rovo() { return false },
+  async explainChange() { throw new Error('Rovo needs a live Atlassian site.') },
   async explain() { throw new Error('Rovo needs a live Atlassian site.') },
   demo: {
     comments(key) { return data.comments.filter(c => c.issue === issueFor(key).id).map(c => c.text) },

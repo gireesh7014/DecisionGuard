@@ -1,5 +1,7 @@
+import { hash } from './compare'
 import api, { route, type APIResponse } from '@forge/api'
-import { kvs } from '@forge/kvs'
+import { Filter, FilterConditions, kvs } from '@forge/kvs'
+import type { ProjectLinks } from './links'
 import { commentBody, commentText } from './adf'
 import { UserError, type Project } from './model'
 import { RejectedWrite, type Products, type Store } from './service'
@@ -9,10 +11,16 @@ export const storage: Store = {
   get: key => kvs.get(key),
   set: (key, value) => kvs.set(key, JSON.parse(JSON.stringify(value))),
   remove: key => kvs.delete(key),
-  async claim(key, value, temporary) {
+  linksPaused: () => process.env.DECISIONGUARD_LINK_WRITES === 'paused',
+  readProject: key => kvs.entity<ProjectLinks>('project-links').get(key),
+  createProject: (key, initial) => kvs.entity<ProjectLinks>('project-links').set(key, initial, { keyPolicy: 'FAIL_IF_EXISTS' }),
+  async replaceProject(key, before, next) {
+    const conditions = new Filter<ProjectLinks>().and('version', FilterConditions.equalTo(before))
+    await kvs.transact().set<ProjectLinks>(key, next, { entityName: 'project-links', conditions }).execute()
+  },
+  async claim(key, value) {
     try {
-      await kvs.set(key, value, { keyPolicy: 'FAIL_IF_EXISTS',
-        ...(temporary ? { ttl: { value: 1, unit: 'MINUTES' as const } } : {}) })
+      await kvs.set(key, value, { keyPolicy: 'FAIL_IF_EXISTS' })
       return true
     } catch (error) {
       if (await kvs.get(key)) return false
@@ -75,10 +83,14 @@ export async function atlassian(): Promise<Products> {
       if (!response.ok) throw new Error('Unknown comment outcome')
       return (await response.json()).id
     },
-    async find(id, text, actor) {
-      const page = await read(user.requestJira(route`/rest/api/3/issue/${numeric(id)}/comment?orderBy=-created&maxResults=100`), 'Jira comments')
-      for (const comment of page.comments) {
-        if (comment.author?.accountId === actor && commentText(comment.body) === text) return numeric(comment.id)
+    async find(id, textHash, actor, commentId) {
+      const comments = commentId
+        ? [await read(user.requestJira(route`/rest/api/3/issue/${numeric(id)}/comment/${numeric(commentId)}`), 'Jira comment')]
+        : (await read(user.requestJira(route`/rest/api/3/issue/${numeric(id)}/comment?orderBy=-created&maxResults=100`), 'Jira comments')).comments
+      for (const comment of comments) {
+        const text = commentText(comment.body)
+        if (comment.author?.accountId === actor && text && await hash(text) === textHash &&
+            (!commentId || commentId === comment.id)) return numeric(comment.id)
       }
     },
   }

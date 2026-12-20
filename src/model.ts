@@ -1,3 +1,4 @@
+import type { Projection } from './impact'
 export const LIMIT = 4
 export const labels = {
   conflict: 'Conflict found',
@@ -14,7 +15,7 @@ export type Issue = {
 }
 export type Page = { id: string; version: number; title: string; doc: unknown; url: string }
 export type Link = { issueId: string; pageId: string; decisionId: string }
-export type Row = { cells: string[]; heading: string; excerpt: string; malformed: boolean }
+export type Row = { cells: string[]; heading: string; excerpt: string; malformed: boolean; reliableId: boolean }
 export type Comparison = {
   status: Status; reason: string; rule?: Row; fact?: Row
   limitHours?: number; planHours?: number; checked: number; unchecked: number
@@ -29,6 +30,7 @@ export type Finding = Comparison & {
   change?: string
 }
 export type Board = {
+  linkVersion: number; linkNotice?: string
   project: Project; issueKey?: string; items: Finding[]; total: number; truncated: number
   checked: number; unchecked: number; scanned: string
 }
@@ -38,8 +40,8 @@ export type Receipt = { operation: string; commentId?: string; url?: string; unc
 export type RequestData =
   | { op: 'scan' }
   | { op: 'inspect'; key: string; page: string }
-  | { op: 'link'; key: string; page: string; decisionId: string }
-  | { op: 'unlink'; issueId: string }
+  | { op: 'link'; linkVersion: number; key: string; page: string; decisionId: string }
+  | { op: 'unlink'; linkVersion: number; issueId: string }
   | { op: 'preview'; issueId: string; fingerprint: string }
   | { op: 'post' | 'reconcile'; draft: Draft }
 export type Output = Board | Inspection | Draft | Receipt
@@ -47,6 +49,8 @@ export type Client = {
   call: (data: RequestData) => Promise<Output>
   open: (url: string) => Promise<void>
   explain: (key: string) => Promise<void>
+  explainChange: (key: string, maximum: string, unit: string, displayed: Projection) => Promise<void>
+  theme?: () => Promise<void>
   rovo: () => Promise<boolean>
   demo?: {
     mutate: (change: string, key: string) => void

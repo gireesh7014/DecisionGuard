@@ -1,4 +1,5 @@
-import { invoke, router, rovo } from '@forge/bridge'
+import { invoke, router, rovo, view } from '@forge/bridge'
+import { changePrompt } from './proposal'
 import type { Client, Output } from '../src/model'
 
 export const client: Client = {
@@ -9,6 +10,14 @@ export const client: Client = {
     return response.result
   },
   async open(url) { await router.open(url) },
+  theme: () => view.theme.enable(),
+  async explainChange(key, maximum, unit, displayed) {
+    if (!await rovo.isEnabled()) throw new Error('Rovo is unavailable on this site.')
+    await rovo.open({
+      type: 'forge', agentName: 'DecisionGuard Analyst', agentKey: 'decisionguard-analyst',
+      prompt: await changePrompt(key, maximum, unit, displayed),
+    })
+  },
   rovo: () => rovo.isEnabled(),
   async explain(key) {
     if (!await rovo.isEnabled()) throw new Error('Rovo is unavailable on this site.')

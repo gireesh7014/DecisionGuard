@@ -1,3 +1,8 @@
+import { changePrompt } from '../ui/proposal'
+import { projectionReference } from '../src/impact'
+import { atlassian } from '../src/forge'
+import { hash } from '../src/compare'
+import { commentBody } from '../src/adf'
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import api, { type Route } from '@forge/api'
@@ -47,7 +52,7 @@ test('resolver and all four Rovo handlers use real Forge routes with simulated p
   }
   t.mock.method(api, 'asUser', () => ({ requestJira: jira, requestConfluence: confluence }))
   t.mock.method(api, 'asApp', () => { throw Error('Unexpected identity escalation') })
-  for (const method of ['get', 'set', 'claim', 'remove'] as const) t.mock.method(storage, method, store[method])
+  for (const method of ['get', 'set', 'claim', 'remove', 'readProject', 'createProject', 'replaceProject', 'linksPaused'] as const) t.mock.method(storage, method, store[method])
   const context = { accountId: 'test-user', extension: { project: { id: project.id } } }
   const input = { issueKey: 'EXP-101' }
   const missing = await evidence(input, {})
@@ -66,6 +71,26 @@ test('resolver and all four Rovo handlers use real Forge routes with simulated p
   assert.deepEqual(whatIf.projection?.newlyAffected, ['EXP-102'])
   assert.equal(whatIf.projection?.excluded, 2)
   assert.deepEqual(whatIf.findings, [])
+  assert.deepEqual(whatIf.projection?.continuing, ['EXP-101'])
+  const proposal = whatIf.projection!
+  const prompt = await changePrompt(input.issueKey, '14', 'days', proposal)
+  const scanReference = await projectionReference(proposal)
+  assert.match(prompt, /preview-limit-change/)
+  assert.ok(prompt.includes(JSON.stringify({ ...input, maximum: '14', unit: 'days', scanReference })))
+  assert.doesNotMatch(prompt, /DATA-04|customer_export|EXP-102|https:/)
+  await assert.rejects(changePrompt(input.issueKey, '12', 'days', proposal))
+  const refresh = () => impact({ ...input, maximum: '14', unit: 'days', scanReference }, context)
+  assert.equal((await refresh()).displayedScan, 'same')
+  source.version++
+  const newer = await refresh()
+  assert.equal(newer.displayedScan, 'changed')
+  assert.match(newer.note!, /rescan/)
+  source.version--
+  denied = true
+  const restricted = await refresh()
+  assert.ok(restricted.error)
+  assert.doesNotMatch(JSON.stringify(restricted), /DATA-04|customer_export|https:/)
+  denied = false
   assert.equal(records.size, 1)
   assert.equal(posted, 0)
   const spoofed = await handler({ call: { functionKey: 'decisionGuard', payload: { op: 'scan' } }, context })
@@ -87,4 +112,28 @@ test('resolver and all four Rovo handlers use real Forge routes with simulated p
   const revoked = await evidence(input, context)
   assert.equal(revoked.findings![0].outcome, 'Source unavailable')
   assert.equal(revoked.findings![0].rule, undefined)
+})
+
+test('receipt lookup uses the current user for list and single-comment reads, including after access changes', async t => {
+  const comment = { id: '553', author: { accountId: 'alice' }, body: commentBody('Original text') }
+  const digest = await hash('Original text')
+  let allowed = true
+  t.mock.method(api, 'asUser', () => ({
+    async requestJira(path: Route, init?: { method?: string }) {
+      assert.equal(init?.method ?? 'GET', 'GET')
+      if (path.value.endsWith('/serverInfo')) return Response.json({ baseUrl: 'https://demo.atlassian.net' })
+      if (!allowed) return new Response(null, { status: 403 })
+      if (path.value.endsWith('/comment/553')) return Response.json(comment)
+      assert.equal(path.value, '/rest/api/3/issue/101/comment?orderBy=-created&maxResults=100')
+      return Response.json({ comments: [comment] })
+    },
+  }))
+  const products = await atlassian()
+  assert.equal(await products.find('101', digest, 'alice'), '553')
+  assert.equal(await products.find('101', digest, 'bob'), undefined)
+  assert.equal(await products.find('101', digest, 'alice', '553'), '553')
+  comment.body = commentBody('Edited')
+  assert.equal(await products.find('101', digest, 'alice', '553'), undefined)
+  allowed = false
+  await assert.rejects(products.find('101', digest, 'alice', '553'), /403/)
 })

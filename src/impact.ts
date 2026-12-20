@@ -1,4 +1,4 @@
-import { hours } from './compare'
+import { hash, hours } from './compare'
 import { UserError, type Board, type Finding } from './model'
 
 // A projection on the caller's authorized scan. Never write to scan history or a source.
@@ -23,7 +23,16 @@ export function projectLimit(board: Board, selected: Finding, value: string, uni
     scanned: board.scanned, checked: comparisons.length, excluded: board.total - comparisons.length,
     before: comparisons.filter(i => i.before).length, after: comparisons.filter(i => i.after).length,
     newlyAffected: comparisons.filter(i => i.after && !i.before).map(i => i.key),
+    continuing: comparisons.filter(i => i.before && i.after).map(i => i.key),
     wouldMeet: comparisons.filter(i => i.before && !i.after).map(i => i.key),
     comparisons,
   }
+}
+
+export type Projection = ReturnType<typeof projectLimit>
+
+// Compare the evidence, not invocation times or UI sort order. Never send saved excerpts in the prompt.
+export function projectionReference(result: Projection) {
+  return hash([result.pageUrl, result.version, result.decisionId, result.current, result.excluded,
+    result.comparisons.map(row => [row.key, row.planned, row.effect]).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)])
 }

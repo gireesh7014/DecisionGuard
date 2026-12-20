@@ -1,13 +1,13 @@
+import { editProjectLinks, readProjectLinks, type LinkStore } from './links'
 import { compare, hash } from './compare'
 import { choices } from './parser'
 import { issueKey, numeric, pageId } from './validation'
 import { LIMIT, message, UserError } from './model'
 import type { Board, Draft, Finding, Inspection, Issue, Link, Output, Page, Project, Receipt, RequestData } from './model'
 
-export interface Store {
-  get<T>(key: string): Promise<T | undefined>
+export interface Store extends LinkStore {
   set(key: string, value: unknown): Promise<void>
-  claim(key: string, value: unknown, temporary?: boolean): Promise<boolean>
+  claim(key: string, value: unknown): Promise<boolean>
   remove(key: string): Promise<void>
 }
 export interface Products {
@@ -16,10 +16,12 @@ export interface Products {
   page(id: string): Promise<Page>
   permission(id: string, action: 'EDIT_ISSUES' | 'ADD_COMMENTS'): Promise<boolean>
   post(id: string, text: string): Promise<string>
-  find(id: string, text: string, actor: string): Promise<string | undefined>
+  find(id: string, textHash: string, actor: string, commentId?: string): Promise<string | undefined>
 }
 type History = { last: Finding; open: boolean; resolved: boolean }
-type Attempt = { actor: string; commentId?: string }
+type Attempt = {
+  actor: string; issueId: string; fingerprint: string; textHash: string; commentId?: string
+}
 const changed = 'The evidence has changed or is unavailable. Rescan before reviewing another comment.'
 
 function describeChange(last: Finding | undefined, current: Finding) {
@@ -41,7 +43,7 @@ export class Guard {
     if (!actor) throw new UserError('Sign in to Atlassian to run DecisionGuard.')
     this.prefix = 'dg:' + numeric(project.id) + ':'
   }
-  private async links() { return (await this.db.get<Link[]>(this.prefix + 'links')) ?? [] }
+  private links() { return readProjectLinks(this.db, this.prefix + 'links') }
   private async issue(id: string) {
     const issue = await this.products.issue(id)
     if (issue.project.id !== this.project.id || (this.panel && this.panel !== issue.id)) {
@@ -59,20 +61,16 @@ export class Guard {
     }
     return [...new Map(issues.map(issue => [issue.id, issue])).values()]
   }
-  private async editLinks(issues: Issue[], source?: Pick<Link, 'pageId' | 'decisionId'>) {
+  private async editLinks(issues: Issue[], version: number, source?: Pick<Link, 'pageId' | 'decisionId'>) {
     for (const issue of issues) {
       if (!await this.products.permission(issue.id, 'EDIT_ISSUES')) {
         throw new UserError(`You need Edit Issues permission on ${issue.key}. No links changed.`)
       }
     }
-    const lock = this.prefix + 'updating'
-    if (!await this.db.claim(lock, { actor: this.actor }, true)) throw new UserError('Another edit is in progress. Retry shortly.')
-    try {
-      const others = (await this.links()).filter(item => !issues.some(issue => item.issueId === issue.id))
-      if (source && others.length + issues.length > LIMIT) throw new UserError('Four issues per project. Unlink an issue to make room.')
-      if (source) others.push(...issues.map(issue => ({issueId: issue.id, ...source})))
-      await this.db.set(this.prefix + 'links', others)
-    } finally { await this.db.remove(lock) }
+    const linkNotice = await editProjectLinks(this.db, this.prefix + 'links', version, issues.map(i => i.id), source)
+    // Do not record a second scan on an unconfirmed write. Read failures must propagate.
+    const board = await this.scan(!linkNotice)
+    return linkNotice ? { ...board, linkNotice } : board
   }
   async inspect(key: string, page: string): Promise<Inspection> {
     const issues = await this.targets(key)
@@ -123,7 +121,8 @@ export class Guard {
     return finding
   }
   async scan(record: boolean, only = this.panel): Promise<Board> {
-    const all = (await this.links()).filter(l => !only || l.issueId === only)
+    const { links, version: linkVersion } = await this.links()
+    const all = links.filter(l => !only || l.issueId === only)
     const limited = all.slice(0, LIMIT)
     const pages = new Map<string, Promise<Page>>()
     const items: Finding[] = []
@@ -132,11 +131,11 @@ export class Guard {
     }
     const checked = items.reduce((n, item) => n + item.checked, 0)
     const issueKey = this.panel ? (await this.issue(this.panel)).key : undefined
-    return { project: this.project, issueKey, items, total: all.length, checked, unchecked: all.length - checked,
+    return { linkVersion, project: this.project, issueKey, items, total: all.length, checked, unchecked: all.length - checked,
       truncated: all.length - limited.length, scanned: new Date().toISOString() }
   }
   async draft(id: string, fingerprint?: string): Promise<Draft> {
-    const link = (await this.links()).find(l => l.issueId === numeric(id))
+    const link = (await this.links()).links.find(l => l.issueId === numeric(id))
     if (!link) throw new UserError('Link this issue to a decision first.')
     const f = await this.evaluate(link, false, new Map())
     if (f.status !== 'conflict' || !f.rule || !f.fact || (fingerprint !== undefined && f.fingerprint !== fingerprint)) {
@@ -158,42 +157,59 @@ export class Guard {
     ].join('\n')
     return { issueId: f.issueId, fingerprint: f.fingerprint, operation, text }
   }
-  private async submit(input: Draft, reconcile: boolean): Promise<Receipt> {
+  private receipt(issue: Issue, operation: string, commentId: string): Receipt {
+    return { operation, commentId, url: issue.url + '?focusedCommentId=' + numeric(commentId) }
+  }
+
+  // A receipt belongs to an earlier operation. The current rule, fact and link may all have changed.
+  private async reconcile(input: Draft): Promise<Receipt> {
+    const { issueId, fingerprint, operation, text } = input
+    if (typeof fingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(fingerprint) ||
+        typeof text !== 'string' || operation !== await hash(['comment', this.prefix, fingerprint])) {
+      throw new UserError('Invalid review details. Check Jira activity for the original review ID.')
+    }
+    const issue = await this.issue(numeric(issueId))
+    const key = this.prefix + 'post:' + operation
+    const attempt = await this.db.get<Attempt>(key)
+    if (!attempt) throw new UserError('No submission was recorded. Review the draft again.')
+    if (!attempt.actor || !attempt.textHash || attempt.issueId !== issue.id ||
+        attempt.fingerprint !== fingerprint || attempt.textHash !== await hash(text)) {
+      // Legacy records cannot establish the exact approved content. Never upgrade from client data.
+      throw new UserError('Cannot verify this receipt. Inspect Jira activity for the original review ID.')
+    }
+    // Even a known ID must still be visible to the caller. Only return receipt metadata.
+    const found = await this.products.find(issue.id, attempt.textHash, attempt.actor, attempt.commentId)
+    if (!found) return { operation, uncertain: true }
+    if (!attempt.commentId) await this.db.set(key, { ...attempt, commentId: found })
+    return this.receipt(issue, operation, found)
+  }
+
+  private async submit(input: Draft): Promise<Receipt> {
     const { issueId, fingerprint, operation, text } = await this.draft(input.issueId, input.fingerprint)
-    if (!input.fingerprint || input.fingerprint !== fingerprint || input.operation !== operation || input.text !== text) {
+    if (input.fingerprint !== fingerprint || input.operation !== operation || input.text !== text) {
       throw new UserError(changed)
     }
-    const key = this.prefix + 'post:' + operation
-    const receipt = async (commentId: string): Promise<Receipt> => {
-      const issue = await this.issue(issueId)
-      return { operation, commentId, url: issue.url + '?focusedCommentId=' + numeric(commentId) }
-    }
-    const uncertain = { operation, uncertain: true }
-    if (!reconcile && !await this.products.permission(issueId, 'ADD_COMMENTS')) {
+    if (!await this.products.permission(issueId, 'ADD_COMMENTS')) {
       throw new UserError('You need Add Comments permission on this Jira issue.')
     }
-    // Only the winner of an atomic create may call Jira. The claim survives timeouts.
-    if (reconcile || !await this.db.claim(key, { actor: this.actor })) {
-      const attempt = await this.db.get<Attempt>(key)
-      if (!attempt) throw new UserError('No submission was recorded. Review the draft again.')
-      if (attempt.commentId) return receipt(attempt.commentId)
-      try {
-        const found = await this.products.find(issueId, text, attempt.actor)
-        if (!found) return uncertain
-        await this.db.set(key, { ...attempt, commentId: found })
-        return receipt(found)
-      } catch { return uncertain }
-    }
+    const key = this.prefix + 'post:' + operation
+    const attempt: Attempt = { actor: this.actor, issueId, fingerprint, textHash: await hash(text) }
+    if (!await this.db.claim(key, attempt)) return this.reconcile(input)
+    let commentId: string
     try {
-      const commentId = numeric(await this.products.post(issueId, text))
-      await this.db.set(key, { actor: this.actor, commentId })
-      return await receipt(commentId)
+      commentId = numeric(await this.products.post(issueId, text))
     } catch (error) {
       if (error instanceof RejectedWrite) {
         await this.db.remove(key)
         throw error
       }
-      return uncertain
+      return { operation, uncertain: true }
+    }
+    try {
+      await this.db.set(key, { ...attempt, commentId })
+      return this.receipt(await this.issue(issueId), operation, commentId)
+    } catch {
+      return { operation, uncertain: true }
     }
   }
   async run(request: RequestData): Promise<Output> {
@@ -204,15 +220,13 @@ export class Guard {
         const issues = await this.targets(request.key)
         const page = await this.products.page(pageId(request.page, this.products.origin))
         if (!choices(page.doc).includes(request.decisionId)) throw new UserError('Reload the page and select a current decision ID.')
-        await this.editLinks(issues, { pageId: page.id, decisionId: request.decisionId })
-        return this.scan(true)
+        return this.editLinks(issues, request.linkVersion, { pageId: page.id, decisionId: request.decisionId })
       }
       case 'unlink':
-        await this.editLinks([await this.issue(numeric(request.issueId))])
-        return this.scan(true)
+        return this.editLinks([await this.issue(numeric(request.issueId))], request.linkVersion)
       case 'preview': return this.draft(request.issueId, request.fingerprint)
-      case 'post':
-      case 'reconcile': return this.submit(request.draft, request.op === 'reconcile')
+      case 'post': return this.submit(request.draft)
+      case 'reconcile': return this.reconcile(request.draft)
       default: throw new UserError('Unknown action.')
     }
   }

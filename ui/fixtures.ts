@@ -1,3 +1,5 @@
+import type { ProjectLinks } from '../src/links'
+import { hash } from '../src/compare'
 import { RULE, FACT, sampleRule, sampleFact } from '../src/templates'
 import { UserError, type Issue, type Link, type Page } from '../src/model'
 import type { Products, Store } from '../src/service'
@@ -38,7 +40,18 @@ export function sandbox() {
   }))
   const links: Link[] = issues.map(i => ({ issueId: i.id, decisionId: 'DATA-04', pageId: source.id }))
   const records = new Map<string, unknown>([['dg:10001:links', links]])
+  const entities = new Map<string, ProjectLinks>()
   const store: Store = {
+    linksPaused: () => false,
+    async readProject(key) { return structuredClone(entities.get(key)) },
+    async createProject(key, initial) {
+      if (entities.has(key)) throw new Error('Already initialized')
+      entities.set(key, structuredClone(initial))
+    },
+    async replaceProject(key, before, next) {
+      if (entities.get(key)?.version !== before) throw new Error('Version conflict')
+      entities.set(key, structuredClone(next))
+    },
     async get<T>(key: string) { return structuredClone(records.get(key)) as T | undefined },
     async set(key, value) { records.set(key, structuredClone(value)) },
     async claim(key, value) {
@@ -68,7 +81,11 @@ export function sandbox() {
       if (flags.timeout) throw new Error('Network timeout')
       return id
     },
-    async find(issue, text) { return comments.find(c => c.issue === issue && c.text === text)?.id },
+    async find(issue, textHash, _actor, id) {
+      for (const comment of comments) {
+        if (comment.issue === issue && (!id || comment.id === id) && await hash(comment.text) === textHash) return comment.id
+      }
+    },
   }
-  return { products, store, project, issues, source, flags, comments, records }
+  return { products, store, project, issues, source, flags, comments, records, entities }
 }

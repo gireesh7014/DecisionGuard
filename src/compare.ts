@@ -15,7 +15,7 @@ export function hours(value: string, unit: string) {
 }
 
 export async function compare(issue: Issue, page: Page, decisionId: string): Promise<Comparison> {
-  const pick = (r: Row) => r.cells[0] === decisionId || !r.cells[0] || r.malformed
+  const pick = (r: Row) => !r.reliableId || r.cells[0] === decisionId
   const rules = rows(page.doc, 'confluence').filter(pick)
   const facts = rows(issue.doc, 'jira').filter(pick)
   const [ruleHash, factHash] = await Promise.all([rules, facts].map(group =>

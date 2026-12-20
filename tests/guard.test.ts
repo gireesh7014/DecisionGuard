@@ -136,7 +136,7 @@ test('permission checked at confirmation, tampering rejected, ADF links round tr
   await assert.rejects(guard.run({ op: 'post', draft: { ...original, text: 'Edited' } }), /Rescan/)
   flags.permission = false
   await assert.rejects(guard.run({ op: 'post', draft: original }), /Add Comments/)
-  await assert.rejects(guard.run({ op: 'unlink', issueId: '101' }), /Edit Issues/)
+  await assert.rejects(guard.run({ op: 'unlink', linkVersion: 0, issueId: '101' }), /Edit Issues/)
   assert.equal(comments.length, 0)
 })
 
@@ -202,15 +202,15 @@ test('project, panel, link selection, bounded coverage and read-only scans', asy
   await assert.rejects(panel.inspect('EXP-101', '204'), /current Jira project/)
   assert.equal(records.size, 1)
   assert.deepEqual((await guard.inspect('EXP-101', '204')).ids, ['DATA-04'])
-  const link = { op: 'link' as const, key: 'EXP-101', page: '204', decisionId: 'DATA-04' }
+  const link = { op: 'link' as const, linkVersion: 0, key: 'EXP-101', page: '204', decisionId: 'DATA-04' }
   await assert.rejects(guard.run({ ...link, decisionId: 'OTHER' }), /current decision/)
-  assert.equal((await guard.run({ op: 'unlink', issueId: '101' }) as Board).total, 3)
-  assert.equal((await guard.run(link) as Board).total, 4)
+  assert.equal((await guard.run({ op: 'unlink', linkVersion: 0, issueId: '101' }) as Board).total, 3)
+  assert.equal((await guard.run({ ...link, linkVersion: 2 }) as Board).total, 4)
   const links = records.get('dg:10001:links') as unknown[]
   links.push(links[0])
-  const truncated = await guard.scan(false)
-  assert.equal(truncated.truncated, 1)
-  assert.equal(truncated.unchecked, 3)
+  const current = await guard.scan(false)
+  assert.equal(current.total, 4)
+  assert.equal(current.linkVersion, 3)
 })
 
 test('identifiers and same-origin URLs validated before requests', () => {
@@ -279,7 +279,7 @@ test('batch linking validates every issue before changing the project list', asy
   records.set('dg:10001:links', [])
   const key = 'exp-101, EXP-102 EXP-101, EXP-103, EXP-104'
   assert.equal((await guard.inspect(key, '204')).issues.length, 4)
-  const request = {op: 'link' as const, key, page: '204', decisionId: 'DATA-04'}
+  const request = {op: 'link' as const, linkVersion: 0, key, page: '204', decisionId: 'DATA-04'}
   products.permission = async id => id !== '103'
   await assert.rejects(guard.run(request), /EXP-103/)
   assert.equal((await guard.scan(false)).total, 0)
@@ -296,4 +296,80 @@ test('source change is announced once and then retained only as the new baseline
   rules([...sampleRule.slice(0, 5), '10', 'days'])
   assert.match((await first()).change!, /30 days to 10 days/)
   assert.equal((await first()).change, undefined)
+})
+
+test('recover the original visible receipt after correction, rule change or revoked page access without a new post', async () => {
+  for (const kind of ['fact', 'rule', 'page']) {
+    const { flags, guard, draft, comments, facts, rules, records, products } = setup()
+    const original = await draft()
+    flags.timeout = true
+    const post = () => guard.run({ op: 'post', draft: original }) as Promise<Receipt>
+    assert.ok((await post()).uncertain)
+    const saved = records.get('dg:10001:post:' + original.operation)
+    assert.doesNotMatch(JSON.stringify(saved), /DATA-04|customer_export|30 days/)
+    if (kind === 'fact') facts(sampleFact('30'))
+    if (kind === 'rule') rules([...sampleRule.slice(0, 5), '14', 'days'])
+    if (kind === 'page') flags.blocked = true
+    await assert.rejects(post(), /Rescan/)
+    const recover = () => guard.run({ op: 'reconcile', draft: original }) as Promise<Receipt>
+    products.page = async () => { throw new Error('Should not require a current page') }
+    const result = await recover()
+    assert.equal(result.commentId, '1')
+    assert.match(result.url!, /EXP-101\?focusedCommentId=1/)
+    assert.doesNotMatch(JSON.stringify(result), /DATA-04|customer_export|30 days/)
+    assert.equal(comments.length, 1)
+    products.find = async () => undefined
+    assert.deepEqual(await recover(), { operation: original.operation, uncertain: true })
+    products.issue = async () => { throw new UserError('Access denied') }
+    await assert.rejects(recover(), /Access denied/)
+    assert.equal(comments.length, 1)
+  }
+})
+
+test('receipt recovery rejects spoofed fields, wrong panels and incomplete legacy attempts', async () => {
+  const { guard, draft, flags, records, products, project, store, comments } = setup()
+  flags.timeout = true
+  const original = await draft()
+  await guard.run({ op: 'post', draft: original })
+  const recover = (change = {}, service = guard) => service.run({ op: 'reconcile', draft: { ...original, ...change } })
+  for (const update of [{ text: 'Replace' }, { operation: 'x' }, { issueId: '102' }, { fingerprint: 'y' }]) {
+    await assert.rejects(recover(update), /review ID/)
+  }
+  await assert.rejects(recover({}, new Guard(products, store, 'user', project, '102')), /current Jira project/)
+  const key = 'dg:10001:post:' + original.operation
+  records.set(key, { actor: 'user', commentId: '1' })
+  await assert.rejects(recover(), /review ID/)
+  assert.equal(comments.length, 1)
+})
+
+test('isolate only reliably identified unrelated malformed data in both sources', async () => {
+  for (const kind of ['jira', 'confluence']) {
+    const { facts, rules, first, draft, guard } = setup()
+    const set = kind === 'jira' ? facts : rules
+    const selected = kind === 'jira' ? sampleFact() : sampleRule
+    const before = await draft()
+    set(selected, ['OTHER-99', ...selected.slice(1, -1)])
+    const after = await first()
+    assert.equal(after.status, 'conflict')
+    assert.equal(after.fingerprint, before.fingerprint)
+    assert.equal((await guard.draft('101', before.fingerprint)).operation, before.operation)
+    for (const id of ['', 'DATA-04', 'invalid id']) {
+      set(selected, [id, ...selected.slice(1, -1)])
+      assert.equal((await first()).status, 'review')
+    }
+    set(selected, selected)
+    assert.equal((await first()).status, 'review')
+  }
+})
+
+test('unreliable IDs from merged cells or damaged headers cannot be filtered away', async () => {
+  const { issues, check } = setup()
+  for (const part of ['header','merged','span']) {
+    const doc = tableDoc(FACT, [sampleFact('30'), ['OTHER-99', ...sampleFact().slice(1)]])
+    const table = (doc.content[1] as any).content
+    if (part === 'header') table[0].content.reverse()
+    else table[2].content[0].attrs[part === 'merged' ? 'colspan' : 'rowspan'] = 2
+    issues[0].doc = doc
+    assert.equal((await check()).status, 'review')
+  }
 })

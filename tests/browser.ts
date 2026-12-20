@@ -24,6 +24,9 @@ async function main() {
       await click('Preview limit change')
       await p.getByLabel('Proposed maximum').fill('14')
       await see('New conflict')
+      const rovoProposal = 'Explain this proposed change with Rovo'
+      assert.ok(await button(rovoProposal).isDisabled())
+      assert.equal(await p.getByLabel('Proposed maximum').inputValue(), '14')
       await p.screenshot({ path: '.artifacts/impact.png', fullPage: true })
       await p.locator('.impact-row').filter({ hasText: 'EXP-102' }).click()
       await see('No conflict found in supported checks')
@@ -71,6 +74,88 @@ async function main() {
         await p.setViewportSize({ width, height: 844 })
         assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'horizontal overflow at ' + width)
         if (width === 390) await p.screenshot({ path: '.artifacts/mobile.png', fullPage: true })
+      }
+      const fits = async (where: string) => assert.ok(await p.evaluate(() => {
+        const d = document.querySelector('dialog')
+        return document.documentElement.scrollWidth <= innerWidth && (!d || d.scrollWidth <= d.clientWidth + 1)
+      }), 'horizontal overflow in ' + where)
+      await click('Link issue')
+      await p.getByLabel('Issue key').fill('EXP-101')
+      await p.getByLabel('Confluence page URL or ID').fill('bad-link')
+      await click('Find decisions')
+      await p.getByRole('alert').waitFor()
+      assert.equal(await p.getByLabel('Issue key').inputValue(), 'EXP-101')
+      assert.equal(await p.getByLabel('Confluence page URL or ID').inputValue(), 'bad-link')
+      await fits('invalid link form')
+      await p.keyboard.press('Escape')
+      assert.ok(await button('Link issue').evaluate(el => document.activeElement === el))
+      for (const name of ['Setup guide','Edit demo sources','Review correction','Preview limit change']) {
+        await click(name)
+        await p.getByRole('dialog').waitFor()
+        if (name === 'Setup guide') await p.getByLabel('Setup status').getByText('Live site only').waitFor()
+        if (name === 'Preview limit change') {
+          await p.getByLabel('Proposed maximum').fill('-1')
+          await p.getByRole('alert').waitFor()
+          assert.ok(await button(rovoProposal).isDisabled())
+          await p.getByLabel('Proposed maximum').fill('14')
+          await see('New conflict')
+        }
+        await fits(name)
+        await p.keyboard.press('Escape')
+        await p.locator('dialog').waitFor({ state: 'hidden' })
+      }
+      // Instrument the test browser only. No extra modes or simulated agent answers ship in the UI.
+      await p.route('**/local.ts*', async route => {
+        const response = await route.fetch()
+        await route.fulfill({ response, body: await response.text() + `
+          const realCall = client.call
+          client.call = async (req) => {
+            const board = await realCall(req)
+            if (req.op !== 'scan') return board
+            const long = 'UnbrokenTitle'.repeat(22)
+            board.project.name = long
+            board.items[0].title = long
+            board.items[0].pageTitle = long
+            if (location.search.includes('panel')) {
+              board.issueKey = board.items[0].key
+              board.items = board.items.slice(0, 1)
+              board.total = board.checked = 1
+              board.unchecked = 0
+            }
+            return board
+          }
+          client.demo = undefined
+          client.theme = async () => {
+            document.documentElement.setAttribute('data-color-mode','dark')
+            document.documentElement.style.setProperty('--ds-surface','#17202e')
+            document.documentElement.style.setProperty('--ds-text','#f1f2f4')
+          }
+          client.rovo = async () => true
+          client.explainChange = async (key,value,unit) => {
+            document.body.dataset.request = [key,value,unit].join('/')
+            throw Error('Host launch failure')
+          }
+        ` })
+      })
+      for (const mode of ['project','panel']) {
+        await p.goto(server.resolvedUrls!.local[0] + '?' + mode)
+        await button('Preview limit change').waitFor()
+        assert.equal(await p.locator('.panel').count(), mode === 'panel' ? 1 : 0)
+        assert.equal(await p.locator('.evidence').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(23, 32, 46)')
+        await p.locator('summary').first().click()
+        await fits(mode + ' long source titles')
+        await click('Preview limit change')
+        await p.getByLabel('Proposed maximum').fill('14')
+        await click(rovoProposal)
+        await p.getByRole('alert').filter({ hasText: 'Could not open Rovo' }).waitFor()
+        assert.equal(await p.locator('body').getAttribute('data-request'), 'EXP-101/14/days')
+        assert.equal(await p.getByLabel('Proposed maximum').inputValue(), '14')
+        await fits(mode + ' host error')
+        await p.keyboard.press('Escape')
+        await click('Review correction')
+        await see('Post comment')
+        await fits(mode + ' long issue title')
+        await p.keyboard.press('Escape')
       }
       assert.deepEqual(errors, [])
       console.log('Browser checks passed: setup, linking, preview, stale rejection, confirmation, resolution, access, filtering and responsive layout.')

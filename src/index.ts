@@ -3,7 +3,7 @@ import { Guard } from './service'
 import { atlassian, getProject, storage } from './forge'
 import { labels, message, UserError, type RequestData } from './model'
 import { issueKey, numeric } from './validation'
-import { projectLimit } from './impact'
+import { projectLimit, projectionReference } from './impact'
 
 const resolver = new Resolver()
 resolver.define<RequestData>('decisionGuard', async ({ context, payload }) => {
@@ -20,7 +20,7 @@ resolver.define<RequestData>('decisionGuard', async ({ context, payload }) => {
 })
 export const handler = resolver.getDefinitions()
 
-type Inputs = { issueKey?: string; context?: { issueKey?: string }; maximum?: string; unit?: string }
+type Inputs = { issueKey?: string; context?: { issueKey?: string }; maximum?: string; unit?: string; scanReference?: string }
 type Invocation = { accountId?: string; principal?: { accountId?: string } }
 async function action(kind: 'project' | 'issue' | 'draft' | 'impact', input: Inputs, context: Invocation) {
     try {
@@ -33,15 +33,19 @@ async function action(kind: 'project' | 'issue' | 'draft' | 'impact', input: Inp
       const item = board.items.find(i => i.issueId === anchor.id)
       if (kind === 'impact' && !item) throw new UserError('Choose a linked Jira issue with an approved duration rule.')
       const projection = kind === 'impact' ? projectLimit(board, item!, input.maximum ?? '', input.unit ?? '') : undefined
+      const comparison = !projection || !input.scanReference ? 'unknown' :
+        input.scanReference === await projectionReference(projection) ? 'same' : 'changed'
       const draft = kind === 'draft' && item?.status === 'conflict'
         ? (await guard.draft(anchor.id, item.fingerprint)).text : undefined
       return {
         project: board.project.key, checked: projection?.checked ?? board.checked, unchecked: projection?.excluded ?? board.unchecked,
         truncated: board.truncated, totalLinked: board.total, scanned: board.scanned,
         note: !board.total ? 'No link configured for this scope.' : projection
-          ? 'Hypothetical only. No decision or issue was changed. Cite only the projected comparisons.'
+          ? comparison === 'changed'
+            ? 'Hypothetical only. The page, scope or evidence differs from the displayed scan. Cite fresh results and ask the user to rescan.'
+            : 'Hypothetical only. No decision or issue was changed. Cite only the projected comparisons.'
           : 'Read only. No changes made.',
-        draft, projection,
+        draft, projection, displayedScan: comparison,
         // A projection carries its own scoped records and citations.
         findings: projection ? [] : board.items.map(f => ({
           issueKey: f.key, issueUrl: f.issueUrl, pageUrl: f.pageUrl, version: f.version, decisionId: f.decisionId,

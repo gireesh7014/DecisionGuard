@@ -11,6 +11,11 @@ function literal(node: Node): string {
   return children(node).map(literal).join(node.type?.startsWith('table') ? '\n' : '')
 }
 
+function plainCell(node?: Node) {
+  return !!node && ['tableCell', 'tableHeader'].includes(node.type ?? '') &&
+    Number(node.attrs?.colspan ?? 1) === 1 && Number(node.attrs?.rowspan ?? 1) === 1
+}
+
 export function rows(source: unknown, kind: 'jira' | 'confluence'): Row[] {
   let doc: Node
   try { doc = (typeof source === 'string' ? JSON.parse(source) : source) as Node }
@@ -25,20 +30,23 @@ export function rows(source: unknown, kind: 'jira' | 'confluence'): Row[] {
     const [first, ...body] = children(block)
     if (!first) continue
     const names = children(first).map(cell => literal(cell).trim().toLowerCase())
-    if (!names.includes('decisionid')) continue
-    const exact = names.length === header.length && header.every((key, i) => key.toLowerCase() === names[i])
+    if (!names.includes('decisionid') && !header.slice(1).every(name => names.includes(name.toLowerCase()))) continue
+    const exact = first.type === 'tableRow' && children(first).every(plainCell) &&
+      names.length === header.length && header.every((key, i) => key.toLowerCase() === names[i])
+    let firstColumnSpanned = 0
     for (const row of body) {
       const nodes = children(row)
       const raw = nodes.map(literal)
-      const malformed = !exact || row.type !== 'tableRow' || raw.length !== header.length ||
-        nodes.some(n => !['tableHeader', 'tableCell'].includes(n.type ?? '') ||
-          Number(n.attrs?.colspan ?? 1) !== 1 || Number(n.attrs?.rowspan ?? 1) !== 1) ||
+      const reliableId = exact && row.type === 'tableRow' && firstColumnSpanned === 0 &&
+        plainCell(nodes[0]) && raw[0].length <= 100 && !/[\r\n]/.test(raw[0]) && token.test(raw[0].trim())
+      firstColumnSpanned = firstColumnSpanned > 0 ? firstColumnSpanned - 1 : Math.max(0, Number(nodes[0]?.attrs?.rowspan ?? 1) - 1)
+      const malformed = !reliableId || raw.length !== header.length || !nodes.every(plainCell) ||
         raw.some(v => v.length > 100 || /[\r\n\ufffd]/.test(v))
       result.push({
         cells: raw.map(v => v.trim().slice(0, 101)),
         heading: heading.slice(0, 140),
         excerpt: raw.join(' | ').slice(0, 720),
-        malformed,
+        malformed, reliableId,
       })
     }
   }
