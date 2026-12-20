@@ -1,6 +1,6 @@
-# Release status · 19 December 2026
+# Release status · 20 December 2026
 
-**Deployed to development.** Forge registered DecisionGuard in its own Developer Space and deployed version 2.0.0. The development installation is current on the owner's demo site. Production, external sharing, a public video and submission remain pending.
+**Production deployed, judge access unverified.** Forge reports production 2.0.0 deployed successfully and zero production installations at last check. The same revision runs as development 2.1.0 on the demo site. A signed-in console session is needed to confirm sharing and obtain the actual installation link. The CLI cannot confirm that setting by listing installations.
 
 ## Verified on Windows
 
@@ -8,11 +8,13 @@
 | --- | --- |
 | Project-local Node 24.24.0 and Forge CLI 16.2.0 | Installed. System Node 22.11.0 is below the supported CLI minimum. The Windows launcher selects the local runtime. |
 | TypeScript and Vite production build | Passed. The production resource is `dist`. The fictional adapter is excluded. |
-| Domain, service, manifest and adapter tests | 18 passed. Includes the actual resolver and three action handlers with simulated Jira, Confluence and storage responses. |
+| Domain, service, manifest and adapter tests | 21 passed. Includes the actual resolver and four action handlers with simulated Jira, Confluence and storage responses. |
 | Local browser journey | Passed in headless Edge, including linking, changed-rule rejection, simulated comment, manual correction, access failure, filters and viewport widths from 320 to 1360 pixels. |
 | Local manifest validation | Passed the full validator in the CLI’s bundled `@forge/manifest` against the built resource. |
 | `forge whoami` and `forge lint -e development` | Signed in. Authenticated lint passed with no issues. |
-| `forge deploy -e development` | Passed after moving TypeScript's no-emit behavior to the type-check command. Version 2.0.0 was uploaded, validated and deployed. |
+| `forge deploy -e development` | Version 2.1.0 deployed. The revision includes batch linking and a read-only impact preview. |
+| `forge deploy -e production` | Version 2.0.0 deployed, then confirmed with `forge deploy list -e production`. |
+| Judge materials | Two-page [PDF](demo/Judge-guide.pdf), standalone [copyable tables](demo/Judge-guide.html) and a 1m55s [local rehearsal](demo/DecisionGuard-preview.mp4) with English captions. No public video or submission has been verified. |
 | `forge install list -e development` | One installation lists **Jira (Required), Confluence** at the latest major version 2, status **Up-to-date**. The demo site and current development deployment expire on 19 March 2027. |
 
 ## Required for a live submission
@@ -20,7 +22,7 @@
 1. Open the existing demo site as the signed-in user. Verify the Jira project page, issue panel, user consent, native editor tables, actual page version reads and all four outcomes. See the [live walkthrough](JUDGES.md#prepare-a-test-area).
 2. Use fictional records to verify stale drafts, the Jira comment ID and URL, access revocation, and correction on rescan. Test the KVS conditional write under concurrent confirmations.
 3. Demonstrate **DecisionGuard Analyst** using real action calls and real citations. Until then, leave the Best Agents claim out of the submission. Verify the portal and consent flow on a second user.
-4. Deploy production, enable **Sharing** for external admins, and obtain the real link in the developer console. Have another admin install from the link on a fresh authorized site. Leave access active for the judges.
+4. Open [DecisionGuard Distribution](https://developer.atlassian.com/console/myapps/244620ce-cc71-4dd1-96d9-da7642d476be/manage/distribution) in a regular browser. Select **Sharing** for external admins, choose Jira and Confluence, and copy the generated installation link. Have another admin install from the link on a fresh authorized site. Leave access active for the judges.
 5. Record the real flow, publish a public YouTube demo under five minutes and submit the required fields and working links on Devpost. See [the submission checklist](DEVPOST.md).
 
 ## Operational limits

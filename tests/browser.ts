@@ -12,11 +12,12 @@ async function main() {
       const errors: string[] = []
       p.on('pageerror', error => errors.push(error.message))
       p.setDefaultTimeout(12000)
-      await p.goto(server.resolvedUrls!.local[0])
+      // Vite can spend longer than an interaction timeout prebundling on a cold Windows checkout.
+      await p.goto(server.resolvedUrls!.local[0], { waitUntil: 'domcontentloaded', timeout: 120_000 })
       const button = (name: string) => p.getByRole('button', { name, exact: true })
       const click = (name: string) => button(name).click()
       const see = (value: string) => p.getByText(value, { exact: true }).first().waitFor()
-      await see('2 checked · 2 unchecked')
+      await p.getByText('2 checked · 2 unchecked', { exact: true }).waitFor({ timeout: 90_000 })
       assert.equal(await p.locator('.issue').count(), 4)
       assert.ok(await button('Explain with Rovo').isDisabled())
       await p.screenshot({ path: '.artifacts/desktop.png', fullPage: true })

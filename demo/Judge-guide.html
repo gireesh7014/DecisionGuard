@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DecisionGuard · Judge walkthrough</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#142442;font:16px/1.5 "Segoe UI",Arial,sans-serif}
+main{max-width:950px;margin:30px auto;background:#fff;border:1px solid #dce2ee;border-radius:18px;overflow:hidden}
+header{background:#151e43;color:white;padding:32px 40px}header p{max-width:680px;color:#e2e4fb;margin:5px 0}
+strong{font-weight:650}header span,.eyebrow{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px}
+header span{color:#c1bdff}h1{font-size:32px;letter-spacing:-1px;margin:10px 0 5px}
+section{padding:26px 40px;border-bottom:1px solid #e1e6f0}h2{font-size:22px;margin:0 0 10px;letter-spacing:-.5px}
+h3{font-size:16px;margin:0}p{margin:6px 0 12px}.muted,small{color:#4d5f79}small{display:block}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+article{margin-top:18px;break-inside:avoid}.eyebrow{color:#4946d7}
+table{width:100%;border-collapse:collapse;white-space:nowrap;margin-top:7px;font-size:14px}
+td,th{border:1px solid #d7dfed;text-align:left;padding:7px 10px}th{background:#f0f3fa}
+button{cursor:pointer;padding:7px 12px;border:1px solid #cac8ff;color:#3931af;background:#f2f1ff;border-radius:7px;font:600 13px "Segoe UI",sans-serif}
+button:hover{background:#e0e0ff}button:focus-visible{outline:3px solid #5c58db;outline-offset:2px}
+.scroll{overflow-x:auto}summary{cursor:pointer}
+.steps{padding-left:22px}li{padding:0 0 8px 5px;break-inside:avoid}
+.note{margin:15px 0 0;padding:13px 16px;background:#eef1ff;border-left:4px solid #605ce4;border-radius:0 8px 8px 0}
+.label{display:inline-block;padding:2px 8px;font-size:12px;font-weight:600;border-radius:18px}
+.conflict{background:#ffe8ea;color:#9e2c41}.within{background:#d9f7eb;color:#156143}.unknown{background:#fff3d3;color:#825207}.skip{background:#edf1f8;color:#425676}
+footer{padding:16px 40px;color:#51617b;font-size:13px}#status{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);font-size:13px;color:white;background:#172244;border-radius:8px;box-shadow:0 5px 30px #1112}#status:not(:empty){padding:10px 16px}
+@media(max-width:720px){main{margin:0;border:0;border-radius:0}section,header,footer{padding:20px 16px}h1{font-size:26px}table{font-size:13px}}
+@page{size:A4;margin:12mm 14mm}
+@media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}main{margin:0;border:none;border-radius:0}body{background:#fff;font-size:13.5px}header{padding:18px 24px}section{padding:14px 0}h1{font-size:25px}h2{font-size:18px}h3{font-size:14px}article{margin-top:12px}button,#status{display:none}table{font-size:12px;margin-top:4px}td,th{padding:5px 7px}.scroll{overflow:visible}.second{break-before:page;padding-top:4px}footer{padding:12px 0}.eyebrow{font-size:11px}li{padding-bottom:10px}.note{margin-top:8px}p{margin:6px 0}}
+</style>
+</head>
+<body><main>
+<header><span>DecisionGuard &nbsp; / &nbsp; Judge walkthrough</span><h1>What changes if the limit drops to 14 days?</h1>
+<p>Compare an approved Confluence decision with four fictional Jira plans. Predict the impact of a change, then publish the change and check the prediction.</p></header>
+<section><h2>1 &nbsp; Install on one test site</h2>
+<p>Open the installation link provided in the Devpost submission as a site admin. Select <strong>Jira and Confluence on the same site</strong>. If prompted separately, install Jira first and connect Confluence. Review permissions and authorize the app.</p>
+<p class="muted">Choose a test software project and a test space where you can create and edit records. You need Edit Issues to link, Add Comments to post, and access to both sources. Rovo is optional for the core flow.</p>
+<h2>2 &nbsp; Publish a Confluence page</h2>
+<p>Title it <strong>Customer data retention</strong>. Paste this table, publish it, and copy its numeric page ID or the full address from the browser.</p>
+<article><div class="row"><h3>Approved decision</h3><button>Copy table</button></div>
+<div class="scroll"><table><thead><tr><th>decisionId</th><th>status</th><th>subject</th><th>attribute</th><th>operator</th><th>value</th><th>unit</th></tr></thead>
+<tbody><tr><td>DATA-04</td><td>approved</td><td>customer_export</td><td>retention</td><td>&lt;=</td><td>30</td><td>days</td></tr></tbody></table></div></article>
+</section>
+<section><h2>3 &nbsp; Create four Jira issues</h2>
+<p>Use each title below as a summary. Paste a heading and one table into its description. Verify that <strong>Implementation facts</strong> is a Heading 2. Keep the third planned value blank. Record each assigned Jira key.</p>
+<small>If pasting loses table formatting, use a native table and type the cells as shown. The in-app Setup guide also offers copyable templates.</small>
+<article><div class="row"><h3>Retain customer exports &nbsp; <span class="label conflict">Conflict</span></h3><button>Copy description</button></div>
+<div class="scroll"><table><thead><tr><th>decisionId</th><th>subject</th><th>attribute</th><th>plannedValue</th><th>unit</th></tr></thead>
+<tbody><tr><td>DATA-04</td><td>customer_export</td><td>retention</td><td>90</td><td>days</td></tr></tbody></table></div></article>
+<article><div class="row"><h3>Expire export downloads &nbsp; <span class="label within">Within limit</span></h3><button>Copy description</button></div>
+<div class="scroll"><table><thead><tr><th>decisionId</th><th>subject</th><th>attribute</th><th>plannedValue</th><th>unit</th></tr></thead>
+<tbody><tr><td>DATA-04</td><td>customer_export</td><td>retention</td><td>30</td><td>days</td></tr></tbody></table></div></article>
+<article><div class="row"><h3>Clean up temporary exports &nbsp; <span class="label unknown">Needs review</span></h3><button>Copy description</button></div>
+<div class="scroll"><table><thead><tr><th>decisionId</th><th>subject</th><th>attribute</th><th>plannedValue</th><th>unit</th></tr></thead>
+<tbody><tr><td>DATA-04</td><td>customer_export</td><td>retention</td><td></td><td>days</td></tr></tbody></table></div></article>
+<article><div class="row"><h3>Archive database backups &nbsp; <span class="label skip">No match</span></h3><button>Copy description</button></div>
+<div class="scroll"><table><thead><tr><th>decisionId</th><th>subject</th><th>attribute</th><th>plannedValue</th><th>unit</th></tr></thead>
+<tbody><tr><td>DATA-04</td><td>database_backup</td><td>retention</td><td>90</td><td>days</td></tr></tbody></table></div></article>
+</section>
+<section class="second"><div class="eyebrow">DecisionGuard &nbsp; / &nbsp; Test the workflow</div><h2>4 &nbsp; Link once, then compare</h2>
+<ol class="steps"><li>Open <strong>DecisionGuard</strong> from the Jira project navigation. Select <strong>Link issue</strong>. Paste all four actual issue keys separated by commas and the Confluence page ID. Choose <strong>Find decisions</strong>.</li>
+<li>Verify the four issue titles and page version. Select DATA-04 and <strong>Save and scan</strong>. Inspect <strong>Source rows</strong> and follow the links to Jira and Confluence.</li>
+<li>The 90-day plan exceeds the limit by 60 days. The 30-day plan meets it. The blank value needs review, and the backup has a different subject. Only <strong>2 checked · 2 unchecked</strong> is correct.</li></ol>
+<h2>5 &nbsp; Predict a change</h2>
+<p>Select the 90-day export issue, then <strong>Preview limit change</strong>. Enter 14 days. The projected count goes from one conflict to two. Select the new conflict to inspect the 30-day ticket. Confirm the approved rule remains 30.</p>
+<div class="note"><strong>Optional agent check</strong><br>With Rovo enabled, choose <strong>Explain with Rovo</strong>. Replace KEY-1 with your first issue key.</div>
+<p>“For KEY-1, which linked tickets would newly conflict at 14 days? Cite the sources, identify unchecked issues separately and explain the current finding.”</p>
+<small>Look for the DecisionGuard Analyst action and its sources. The agent has read access only. Confirm that the answer distinguishes the proposal from the approved rule.</small></section>
+<section><h2>6 &nbsp; Try to post an outdated draft</h2>
+<ol class="steps">
+<li>Select the first ticket again. Open <strong>Review correction</strong> and keep the dialog open. In a second tab change the Confluence value from 30 to 14 and publish.</li>
+<li>Confirm only on the fictional test issue. The app should block the outdated draft. <strong>Rescan</strong> and compare the two conflicts to the earlier prediction.</li>
+<li>Open a new preview on the first ticket. Check that the Jira audience may see the cited decision. Choose <strong>Post comment</strong> once. Open the returned comment link. A scan should still show a conflict.</li>
+<li>Manually change the first Jira planned value from 90 to 14 and save. Select <strong>Scan issues</strong>. The first issue should show <strong>Resolved</strong>. The second still conflicts. Two issues remain unchecked.</li>
+</ol>
+<div class="note"><strong>Extra check</strong> · Add a paragraph outside the decision table and publish. A rescan should show a new page version with the same checked outcomes.</div>
+</section>
+<section><h2>When a check cannot run</h2>
+<p>Check site connections and page visibility. Use the full page URL or numeric ID, exact headers, one row per decision ID and a real heading in Jira. If delivery is uncertain, use <strong>Check delivery</strong> and inspect the review ID before taking further action.</p>
+</section><footer>Fictional examples · Four issues per project · No external model key required</footer>
+</main><div id="status" role="status"></div>
+<script>
+let timer
+document.querySelectorAll('article').forEach((article,i)=>{
+ const button=article.querySelector('button'),table=article.querySelector('table')
+ button.addEventListener('click',async()=>{
+  const html=(i?'<h2>Implementation facts</h2>':'')+table.outerHTML
+  const text=(i?'Implementation facts\n':'')+Array.from(table.rows,row=>Array.from(row.cells,c=>c.textContent).join('\t')).join('\n')
+  const status=document.getElementById('status')
+  try {
+   await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([text],{type:'text/plain'}),'text/html':new Blob([html],{type:'text/html'})})])
+   status.textContent=i?'Heading and table copied':'Decision table copied'
+  } catch {
+   const range=document.createRange()
+   range.selectNode(table)
+   window.getSelection().removeAllRanges()
+   window.getSelection().addRange(range)
+   status.textContent='Press Ctrl/Cmd+C to copy the table.'+(i?' Add the heading manually.':'')
+  }
+  clearTimeout(timer)
+  timer=setTimeout(()=>status.textContent='',4500)
+ })
+})
+</script>
+</body>
+</html>

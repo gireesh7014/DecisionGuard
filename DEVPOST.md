@@ -1,6 +1,6 @@
 # DecisionGuard
 
-**Tagline** · Catch a changed decision before the team ships work based on the old one.
+**Tagline** · See which Jira tickets a decision will break before you publish it. Verify the fix before you ship.
 
 **Category** · Apps for Software Teams
 
@@ -14,7 +14,9 @@ A team reduces customer export retention to 30 days in Confluence. The Jira impl
 
 DecisionGuard brings a focused decision review into Jira. Link an issue to an approved Confluence decision, scan the project, and see the exact rule next to the planned value. A 90-day plan against a 30-day maximum shows a 60-day gap. A backup with the same duration stays outside that check. Missing values stay visible.
 
-When the reviewer chooses a correction, DecisionGuard shows the complete Jira comment before posting. If the evidence changes during review, the draft is blocked. A human updates the Jira facts and a fresh comparison verifies the correction.
+The lead can also ask what would happen if the limit dropped to 14 days. The preview identifies a second ticket that would newly conflict. Nothing is published. When the decision does change, the team can compare the forecast to the next scan.
+
+DecisionGuard shows the complete Jira comment before posting. If the evidence changes during review, it blocks the draft. A human updates the Jira fact and a fresh comparison verifies the correction.
 
 ## How we built it
 
@@ -32,7 +34,7 @@ The initial audience is an engineering lead checking up to four high-risk ticket
 
 Include this section and select **Best Agents** only after recording a successful live tool invocation.
 
-DecisionGuard Analyst is a Forge `rovo:agent` with three read-only tools. It can fetch issue evidence, assess a project’s linked issues or preview a correction. It uses the same user-authorized service as the Jira UI and is instructed to cite the issue and page, explain gaps and stay within the checked scope. Comment approval remains in Jira.
+DecisionGuard Analyst is a Forge `rovo:agent` with four read-only tools. It can fetch evidence, assess linked issues, preview a correction or forecast which tickets would conflict under a proposed limit. It uses the same user-authorized service as the Jira UI and is instructed to cite the issue and page, explain gaps and separate proposed changes from approved decisions. Comment approval remains in Jira.
 
 ## Submission checklist
 

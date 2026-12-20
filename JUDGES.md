@@ -1,6 +1,6 @@
 # Test DecisionGuard on your site
 
-Use the production installation link supplied in the Devpost entry. The build owner must generate and verify that link before submitting. The local preview is for rehearsal only.
+Use the production installation link supplied in the Devpost entry. Open the [standalone guide](demo/Judge-guide.html) locally for one-click copying of the page table and four issue descriptions, or use the [printable version](demo/Judge-guide.pdf). The examples use fictional data.
 
 ## Prepare a test area
 
@@ -46,10 +46,10 @@ Create the following Jira issues. In each description use a real **Heading 2** n
 
 ## Walkthrough
 
-1. Choose **Link issue**, paste the first key and the published page URL, then **Find decisions**. Verify the issue title, page and page version. Choose DATA-04 and **Save and scan**. Repeat for the other three keys.
+1. In the project view choose **Link issue**, paste the four assigned keys separated by commas and the published page URL, then **Find decisions**. Verify all four titles, the page and page version. Choose DATA-04 and **Save and scan**. The individual issue panel accepts one issue.
 2. Click **Scan issues**. Expect one conflict, one within limit, one needs review and one no match. Only two comparisons completed. Select each row and expand **Source rows**. The backup has a different subject. A 30-day plan meets the limit.
 3. Select the first issue. Compare the 90-day Jira fact with the 30-day maximum. Follow both source links. Open the DecisionGuard panel from the issue to verify the single-issue view.
-4. Where enabled, choose **Explain with Rovo**. Ask DecisionGuard Analyst to explain the first key, check all links in its project, then draft a correction. Check the tool activity, values, coverage and source URLs. The agent never posts.
+4. Select **Preview limit change** and enter 14 days. The 30-day ticket becomes a new projected conflict. Two tickets remain excluded. Close the preview and confirm that the approved maximum is unchanged. Where enabled, choose **Explain with Rovo**. Ask DecisionGuard Analyst “Which issues linked to this decision would newly conflict at 14 days?” Include the first key. Verify the projected issue, coverage, citations and tool activity. The agent never posts.
 5. **Test stale evidence.** Open **Review correction**. In another tab change the Confluence maximum to 14, then publish. Confirm the previous draft. Expect a rescan request and no new comment. Rescan and inspect the changed maximum. Restore 30 and rescan.
 6. **Test a harmless edit.** Add a paragraph outside the table, publish and rescan. The version changes. The same contradiction remains without a new rule change.
 7. **Review and act.** On the first fictional issue review the full text and audience. Select **Post comment** only if this test project may receive the comment. Open the returned link and check its author. The issue facts are unchanged. Rescanning still reports the conflict.

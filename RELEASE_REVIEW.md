@@ -1,0 +1,35 @@
+# DecisionGuard release review · 20 December 2026
+
+**Readiness** · Production deployed. External installation, the live user journey and public video still need verification. Judge access is the most important remaining risk. Start with [the submission steps](START_HERE.md).
+
+Reviewed the manifest, package scripts, project and issue UI, product adapters, resolver, KVS service, parsers, Rovo actions, browser tests, demo and documentation. The following priorities reflect the [Codegeist rules](https://codegeist2026.devpost.com/rules) and [Forge distribution requirements](https://developer.atlassian.com/platform/forge/distribute-your-apps/).
+
+| Severity | Source | Finding | Location | Description | Doc | Fix |
+| --- | --- | --- | --- | --- | --- | --- |
+| Critical | general | External access unverified | `manifest.yml:123`<br><pre><code>id: ari:cloud:ecosystem::app/244620ce-cc71-4dd1-96d9-da7642d476be</code></pre> | Production deploy succeeded. The CLI returned an empty production installation list. Sharing state cannot be inferred from that list. | [Distribution](https://developer.atlassian.com/platform/forge/distribute-your-apps/) | Enable Sharing, copy the link and test on a separate authorized site. |
+| Critical | tests | Live demo evidence missing | `tests/adapters.test.ts:9`<br><pre><code>test('resolver and all four Rovo handlers use real Forge routes with simulated product responses', async t =&gt; {</code></pre> | The local rehearsal cannot verify native tables, site consent, live Rovo citations, comment delivery or external access. | [Rules](https://codegeist2026.devpost.com/rules) | Run the live journey, record actual use and publish an English YouTube demo under five minutes. |
+| Warning | resolver | Comment audience needs review | `src/service.ts:188`<br><pre><code>const commentId = numeric(await this.products.post(issueId, text))</code></pre> | A Jira comment can disclose a Confluence rule to everyone who can read the comment. The author must check both audiences. | [Comments](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-comments/) | Use fictional records. Review the audience warning before posting. |
+| Info | frontend | Reduced setup work | `ui/dialogs.tsx:74`<br><pre><code>const multiple = !item &amp;&amp; !board.issueKey</code></pre> | Project reviewers can paste up to four keys in one operation. Edit authorization is checked per issue before saving. | [Judge guide](JUDGES.md) | Implemented and covered by batch and browser tests. |
+| Info | resolver | Scope of projected results | `src/impact.ts:14`<br><pre><code>if (!f.checked &#124;&#124; f.planHours === undefined &#124;&#124; !f.fact) return []</code></pre> | The preview uses only matching checked facts. A proposed limit cannot resolve a finding. | [Evidence contract](API_NOTES.md) | Implemented in UI and agent with tests for boundary values, isolation and exclusions. |
+
+## Judging plan
+
+| Criterion | Evidence to show |
+| --- | --- |
+| Technical implementation | Change an actual decision while a draft is open. Show a blocked write, the real comment link after re-review, and a fresh rescan. |
+| Design | Paste all four keys, inspect paired evidence, follow the predicted issue and show the actual correction. |
+| Potential impact | A release lead finds the 60-day discrepancy. Explicitly account for the two unchecked issues. Avoid speculative savings. |
+| Originality | Predict how a change from 30 to 14 days affects a different issue. Publish it and compare the actual outcome. |
+| Presentation | Start on the contradictory rows. End on one verified correction and one remaining conflict. Keep the real demonstration under five minutes. |
+
+## Security coverage and evidence gaps
+
+No confirmed exploitable finding was established by this focused review. The UI calls a Forge resolver. Product requests run as the current user, including permission checks for linking and posting. The four agent actions use fresh reads without writing project scans or Jira comments. No external fetch permissions, web triggers, anonymous modules or app-identity reads were observed in the app.
+
+| Check | Coverage |
+| --- | --- |
+| FSRT v0.1.1 | Final local run completed, zero reported findings. Its log included control-flow warnings and its file list lacked useful paths. Coverage cannot be assumed complete. |
+| OpenGrep 1.16.2 | Completed with zero findings and zero reported file errors across 18 listed files including the manifest, app source, UI and Vite config. Test files and generated bundles were outside that list. |
+| Manual review | Focused on resolver identity, input validation, tenant boundaries, agent actions and comment confirmation. Read access must be exercised on the live tenant, including revocation between preview and confirmation. |
+
+The pinned checker script used a local Windows PowerShell 5 download compatibility change. Binary checksum verification remained enabled. The generated reports are under the ignored `security-audit-artifacts/` directory. Dedicated Snyk, gitleaks, npm audit and unrelated rule packs for public endpoints, remotes, secrets, manifest configuration, auditing and miscellaneous dependencies were outside the focused review. No independent third-party security assessment or load test was performed.

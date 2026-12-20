@@ -1,6 +1,6 @@
 # DecisionGuard demo · 4 minutes 20 seconds
 
-Record the deployed app on a test site. Prepare the [four fictional records](JUDGES.md) and open Jira, Confluence and DecisionGuard in adjacent tabs. Start with the first three issues linked. Keep notifications and credentials off screen. Use the actual keys. Rehearse the real Rovo tool calls and allow time for consent before recording. If the agent is unavailable, omit that segment and the bonus claim. Show only successful, observed behavior.
+Record the deployed app on a test site. Prepare the [four fictional records](JUDGES.md) and open Jira, Confluence and DecisionGuard in adjacent tabs. Start with all four issue keys copied and the page ID handy. Keep notifications and credentials off screen. Rehearse the real Rovo tool calls and allow time for consent before recording. If the agent is unavailable, keep the limit preview and omit the agent segment and bonus claim. The [narrated rehearsal](demo/DecisionGuard-preview.mp4) illustrates the story with local fixtures. Record the submission on Forge.
 
 ## 0:00–0:25 · Start with the discrepancy
 
@@ -10,9 +10,9 @@ Record the deployed app on a test site. Prepare the [four fictional records](JUD
 
 ## 0:25–0:55 · Make the scope explicit
 
-**Show** the setup tables, then link the fourth issue using its actual key, page URL and DATA-04.
+**Show** the setup tables, then link all four issues at once using their keys, the page URL and DATA-04.
 
-**Say** “The lead chooses a ticket and the decision that applies to it. We read the current page as that user and show which decision IDs are present. These small native tables give the team control over the exact rule being checked. I’ll add a backup ticket with the same number to test whether the app understands the scope.”
+**Say** “I’m linking four tickets to this published decision. DecisionGuard checks the page using my access. I’ll pick DATA-04 and confirm the issue titles before saving. One of those tickets is about database backups. It also says 90 days, so it’s a good test of whether the app compares the right thing.”
 
 ## 0:55–1:35 · Walk the evidence
 
@@ -20,13 +20,13 @@ Record the deployed app on a test site. Prepare the [four fictional records](JUD
 
 **Say** “Only two comparisons completed. Thirty days meets the maximum. A missing plan needs review. Ninety days on a database backup has a different subject, so we leave it unchecked. Here’s the actionable conflict. The approved row says 30, the implementation row says 90, and the difference is 60 days. I can open either original and see which page version was checked. A lead can make this call without trusting a generated summary.”
 
-## 1:35–2:15 · Ask the agent
+## 1:35–2:15 · Predict the change
 
-**Show** Explain with Rovo. Use the real issue key. Display the tool activity and both citations.
+**Show** Preview limit change. Type 14 days. Highlight the newly affected key. Close the preview, select the first issue, then choose Explain with Rovo. Use the real key and show the agent's tool activity and citations.
 
-**Prompt** “Explain this conflict. Assess the linked issues in this project, then preview a correction for the conflicting issue.”
+**Prompt** “For KEY-1, which other linked issues would newly conflict if the maximum dropped to 14 days? Cite the evidence and state how many you could compare.”
 
-**Say** “DecisionGuard Analyst has three read tools. They use the same comparison service as the screen. The agent can explain a rule, check a bounded group, or draft a plan. Watch the checked count and the citations. I can follow the evidence back to the page and issue. Posting still requires my review.”
+**Say** “Suppose the team is considering a two-week limit. Before changing the source, I can see exactly which ticket would newly conflict. The 30-day plan is the one to watch. Analyst can answer the same question using fresh evidence and the same comparison logic. This is a forecast. The page still says 30 days.”
 
 ## 2:15–3:00 · Change the decision while reviewing
 

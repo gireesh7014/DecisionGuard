@@ -1,0 +1,48 @@
+﻿1
+00:00:00,000 --> 00:00:09,300
+The team approved thirty days for customer exports. The Jira ticket still says ninety. Can we catch that before release?
+
+2
+00:00:09,500 --> 00:00:18,800
+In this fictional example, a lead selects four issues and one published decision. Decision Guard checks only the links the lead chose.
+
+3
+00:00:19,000 --> 00:00:28,800
+This backup also says ninety days. But the decision applies to customer exports. A different subject stays outside the check.
+
+4
+00:00:29,000 --> 00:00:37,700
+The third ticket has no planned duration. That needs review. Only two of the four issues can actually be compared.
+
+5
+00:00:37,900 --> 00:00:47,500
+Here is the real discrepancy in the sample. The planned retention exceeds the maximum by sixty days. Both sources are visible.
+
+6
+00:00:47,700 --> 00:00:57,900
+Before publishing a stricter rule, try fourteen days. Now the thirty day ticket would also conflict. No records have changed.
+
+7
+00:00:58,100 --> 00:01:07,500
+Back on the current decision, review the exact correction. The reviewer sees the target, the source links, and what to change.
+
+8
+00:01:07,700 --> 00:01:17,200
+Now change the source while the draft is open. The old advice is obsolete. The confirmation check blocks it before delivery.
+
+9
+00:01:17,400 --> 00:01:27,100
+Rescan. The new maximum is fourteen days. The second conflict predicted by the preview is now visible in the findings.
+
+10
+00:01:27,300 --> 00:01:36,600
+This preview simulates the reviewed comment. The discrepancy remains open. A message alone cannot correct a requirement.
+
+11
+00:01:36,800 --> 00:01:44,500
+The reviewer updates the planned retention to fourteen days. A new comparison is needed to confirm the change.
+
+12
+00:01:44,700 --> 00:01:54,700
+The first issue now meets the rule. The second conflict remains visible. Decision Guard gives the lead evidence for the next release decision.
+

@@ -1,8 +1,14 @@
 # DecisionGuard
 
+[Start here for judge access and submission](START_HERE.md) · [Release review](RELEASE_REVIEW.md)
+
 Catch a changed decision before a team ships work based on the old one. An engineering lead links a Jira issue to a specific decision on a Confluence page. DecisionGuard compares the two rows, shows the supporting evidence, drafts a Jira correction comment, and verifies the human edit on rescan.
 
-**Release status** · Forge development version **2.0.0** is installed on the owner's demo site with Jira and Confluence connected. Live workflow testing, production release and external sharing are pending. See [open checks](OPEN_ISSUES.md). This project started from Atlassian’s `jira-project-page-custom-ui` starter, adapted to TypeScript, Vite and a shared domain service.
+**Release status** · The same revision was deployed as **production 2.0.0** and **development 2.1.0**. The developer site has both Jira and Confluence connected. External installation, end-to-end testing on live records, the public video and submission remain unverified. See [open checks](OPEN_ISSUES.md).
+
+[Interactive judge guide](demo/Judge-guide.html) · [Printable guide](demo/Judge-guide.pdf) · [Narrated local preview](demo/DecisionGuard-preview.mp4) · [Captions](demo/DecisionGuard-preview.srt)
+
+**Try a decision before publishing it.** Select **Preview limit change** on a checked duration, change 30 days to 14, and inspect the newly affected ticket. The preview compares only issues checked against that exact decision in the current scan. It leaves approval, history and Jira unchanged.
 
 ## First live check on the existing installation
 
@@ -70,7 +76,7 @@ For an existing site use `-s your-site.atlassian.net` in place of `--demo-site`.
 
 ## Release for judging
 
-Once live checks pass, run `.\decisionguard.cmd forge deploy -e production`. In the [developer console](https://developer.atlassian.com/console/myapps/), open DecisionGuard → Distribution → Distribution controls → Edit. Select **Sharing** for external admins. Supply accurate app details, select Jira and Confluence, save and copy the generated installation link. Keep this build unlicensed and out of Marketplace submission while using link distribution. See [Atlassian distribution](https://developer.atlassian.com/platform/forge/distribute-your-apps/).
+The production build is deployed. Open [DecisionGuard Distribution](https://developer.atlassian.com/console/myapps/244620ce-cc71-4dd1-96d9-da7642d476be/manage/distribution) in your ordinary browser. Under **Distribution controls → Edit**, select **Sharing** for external admins. Supply accurate app details, save, select Jira and Confluence, then copy the generated installation link. Keep this build unlicensed and out of Marketplace submission while using link distribution. See [Atlassian distribution](https://developer.atlassian.com/platform/forge/distribute-your-apps/).
 
 Have a second authorized admin install from that link on a fresh site, connect both products and follow [JUDGES.md](JUDGES.md). Leave sharing enabled through judging. Record the [demo](DEMO_SCRIPT.md), publish the video on YouTube and complete [the Devpost draft](DEVPOST.md) with real links. Check [the rules](https://codegeist2026.devpost.com/rules) and [schedule](https://codegeist2026.devpost.com/details/dates) before submitting. The listed deadline is **22 December 2026 at noon Pacific, 23 December at 01:30 IST**. Aim for 22 December at 20:00 IST.
 
@@ -78,7 +84,8 @@ Have a second authorized admin install from that link on a fresh site, connect b
 
 | Area | Responsibility |
 | --- | --- |
-| `manifest.yml`, `src/index.ts` | Jira project page and issue panel, resolver entry point, Rovo agent and three read actions |
+| `manifest.yml`, `src/index.ts` | Jira project page and issue panel, resolver entry point, Rovo agent and four read actions |
+| `src/impact.ts`, `ui/Impact.tsx` | Hypothetical duration limits, scope filtering, and links to the affected issues |
 | `src/forge.ts`, `src/adf.ts` | Product REST calls, KVS, native comment documents |
 | `src/parser.ts`, `src/compare.ts` | Native table parsing, row selection, exact comparisons and content hashes |
 | `src/service.ts` | Project links, two simultaneous issue reads, per-scan page reuse, evidence history, previews and write receipts |
