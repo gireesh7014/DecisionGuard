@@ -1,99 +1,286 @@
 # DecisionGuard
 
-[Judge setup and example data](JUDGES.md) · [Submission checklist](START_HERE.md) · [Release review](RELEASE_REVIEW.md)
+**Check Jira implementation plans against approved Confluence decisions before a release.**
 
-Catch a changed decision before a team ships work based on the old one. An engineering lead links a Jira issue to a specific decision on a Confluence page. DecisionGuard compares the two rows, shows the supporting evidence, drafts a Jira correction comment, and verifies the human edit on rescan.
+A team approves a 30-day retention limit in Confluence. The Jira ticket still says 90 days. DecisionGuard shows the two source rows and the 60-day gap. If the team considers a 14-day limit, it can also see which other ticket would break before anyone edits the decision.
 
-**For judges** · Open the installation link supplied with the Devpost entry as a site admin. Install DecisionGuard for **Jira and Confluence on the same test site**. Follow the [four-issue walkthrough](JUDGES.md) to predict which additional ticket would conflict with a 14-day limit. The preview requires no comment or Rovo access.
+[Run locally](#run-locally) · [Install on a test site](#install-on-a-test-site) · [Judge walkthrough](JUDGES.md) · [Architecture](#architecture) · [Development](#development) · [Troubleshooting](#troubleshooting)
 
-**Release status** · The same revision was deployed as **production 2.0.0** and **development 2.1.0**. The installation link has been generated. External installation, testing on live records, the public video and submission remain unverified. See [open checks](OPEN_ISSUES.md).
+![DecisionGuard project view showing four fictional tickets, a 90-day plan against a 30-day maximum, and two unchecked issues](demo/decision-checks.png)
 
-[Interactive judge guide](demo/Judge-guide.html) · [Printable guide](demo/Judge-guide.pdf) · [Narrated local preview](demo/DecisionGuard-preview.mp4) · [Captions](demo/DecisionGuard-preview.srt)
+*Local preview with fictional data.* [Watch the 1 min 55 s walkthrough](demo/DecisionGuard-preview.mp4) · [English captions](demo/DecisionGuard-preview.srt) · [Printable setup guide](demo/Judge-guide.pdf)
 
-**Try a decision before publishing it.** Select **Preview limit change** on a checked duration, change 30 days to 14, and inspect the newly affected ticket. The preview compares only issues checked against that exact decision in the current scan. It leaves approval, history and Jira unchanged.
+## What DecisionGuard checks
 
-## First live check on the existing installation
+DecisionGuard is an Atlassian Forge app for engineering leads and reviewers. Use the **Jira project page** to compare up to four linked issues or the **issue panel** to inspect one ticket. Each issue links to one decision on a published Confluence page.
 
-Run `.\decisionguard.cmd forge install list -e development` to find the demo site. Open it in a browser under the same Atlassian account, select a Jira software project and open **DecisionGuard (development)** from the project navigation. Grant consent when prompted. A new project starts with no links.
+- **Compare** a planned duration with an approved maximum, or a planned storage region with an approved list.
+- **Inspect** the matched rows, source links, page version and reason for each result. Missing values and unrelated subjects stay visible.
+- **Preview** a different duration limit against the current scan. The preview leaves Jira, Confluence and scan history unchanged.
+- **Review** the exact correction comment before posting. DecisionGuard reads the sources again and blocks a draft if the relevant evidence changed.
+- **Verify** the correction. Edit the Jira fact yourself and rescan. A passing check can resolve the earlier conflict.
 
-Use **Setup guide** to copy the native tables. Publish the 30-day rule in Confluence and put the 90-day fact under an **Implementation facts** heading in one Jira issue. Link that issue to the page, select DATA-04, and check for a 60-day discrepancy. Choose **Explain with Rovo** and verify the agent's source citations. Continue with the [four-issue walkthrough](JUDGES.md#prepare-a-test-area).
+The checks use [structured tables](#create-a-decision-and-link-an-issue) and deterministic comparisons. [Rovo](#ask-decisionguard-analyst) is optional. Scans run on demand. The app does not discover links, interpret free-form requirements or inspect application code.
 
-## Try it on this Windows checkout
+## Run locally
 
-The project-local tools in `.tools` include Node 24 and Forge. The launcher disables Forge CLI usage analytics for its own process. From PowerShell in this folder, run `.\decisionguard.cmd demo` and open the loopback address Vite prints. No Atlassian sign-in is needed for this mode.
-
-1. Select EXP-101. Compare the 90-day plan with the 30-day maximum. Expand **Source rows**.
-2. Choose **Review correction**. Use **Simulate a changed rule before posting**, then simulate the comment. The stale draft is blocked. Rescan and inspect the changed limit.
-3. Review again, simulate the comment and close the dialog. The conflict remains open.
-4. Click **Edit demo sources**, enter 14, save the Jira fact, then rescan. Look for **Resolved on rescan**.
-5. Revoke and restore page access through the preview controls. Reset or reload to start over.
-
-Local mode uses fictional, in-memory sources and comment receipts. Its scans, draft checks, and resolution logic use the same service as Forge. The production build selects `ui/live.ts` at compile time. Rovo is only available on a connected site.
-
-## Fresh checkout
-
-Use a [supported Node 24 LTS](https://developer.atlassian.com/platform/forge/getting-started/) (24.22.1 or later in the 24 line) and npm. Node 24.24.0 and Forge CLI 16.2.0 were used locally.
+Use **Node.js 24** (at least 24.22.1) and npm. [`.nvmrc`](.nvmrc) pins 24.24.0. The local preview runs without an Atlassian account, Forge CLI, API token or `.env` file.
 
 ```sh
+git clone https://github.com/gireesh7014/DecisionGuard.git
+cd DecisionGuard
+node --version
 npm ci
 npm run dev
-npm run check
-npm run test:browser
 ```
 
-Run the checks in another terminal while the preview is open. `check` runs TypeScript, tests and the production build. Browser tests start an isolated Vite server and use headless Edge via Playwright. Set `BROWSER_CHANNEL=chrome` to use installed Chrome. Browser screenshots go to `.artifacts/`. `npm run build:preview` writes a separate preview bundle. Never deploy `preview/`.
+Open the local address printed by Vite. You should see **Local preview · Fictional data** and four linked issues. Changes live in memory. Refresh the page to reset everything, or press Ctrl+C in the terminal to stop the server. On Windows, see the [PowerShell shortcuts](#development) if your shell blocks npm scripts.
 
-Windows users who want the same isolated CLI setup can install `npm.cmd install --prefix .tools node@24 @forge/cli@16.2.0`, then `npm.cmd ci`. The launcher prioritizes that local runtime. Use `.\decisionguard.cmd check` and `.\decisionguard.cmd browser`. Other platforms can install the [Forge CLI](https://developer.atlassian.com/platform/forge/getting-started/) and use `forge` directly in place of `.\decisionguard.cmd forge` below.
+### Try the 14-day scenario
 
-## Get a real Atlassian site and run the app
+Select **EXP-101**, expand **Source rows**, then choose **Preview limit change** and enter **14 days**.
 
-1. [Create a scoped token](https://id.atlassian.com/manage-profile/security/api-tokens) for **Forge** with the recommended CLI scopes. Enter it only at the interactive login prompt. Keep it out of source control, chat, recordings and screenshots.
-2. This checkout is registered as **DecisionGuard** in the DecisionGuard Developer Space. Preserve the app ID in `manifest.yml`. Contributors should use the existing registration. To create an independent copy under a different owner, work in a separate checkout and follow [Forge registration](https://developer.atlassian.com/platform/forge/cli-reference/register/).
-3. Sign in and check the existing development installation. [Demo site provisioning](https://developer.atlassian.com/platform/forge/provision-a-demo-development-site/) reuses the account's active site. Verify the returned site before installing.
+| Demo issue | Jira plan | Approved 30 days | Proposed 14 days |
+| --- | --- | --- | --- |
+| EXP-101 · Retain customer exports | 90 days | Conflict | Still exceeds |
+| EXP-102 · Expire export downloads | 30 days | Within limit | **New conflict** |
+| EXP-103 · Clean up temporary exports | Missing value | Needs review | Excluded |
+| EXP-104 · Archive database backups | 90 days | No match | Excluded |
+
+The result is **one new conflict, two compared, two excluded**. The backup has a different subject, even though its duration matches EXP-101. Only a completed comparison counts as checked.
+
+<details>
+<summary>View the limit preview and test an outdated comment</summary>
+
+![The 14-day preview shows EXP-102 becoming a new conflict while EXP-101 still exceeds the limit](demo/limit-preview.png)
+
+1. Close the preview with **Done**. Select **EXP-101** and open **Review correction**.
+2. Choose **Simulate a changed rule before posting**, then **Simulate comment**. The draft was written for 30 days, so the app asks you to rescan.
+3. Select **Rescan**. Check the new 14-day maximum, review the correction again and simulate the comment. Close the dialog. The conflict stays open.
+4. Select **Edit demo sources**, set **Planned days** to `14`, choose **Save Jira fact** and **Rescan**. EXP-101 shows **Resolved on rescan**. EXP-102 still conflicts.
+5. Try **Revoke page access** in the demo controls and rescan. All four issues are now unchecked. Use **Reset preview** to start over.
+
+</details>
+
+## Install on a test site
+
+**Judges and evaluators** can use the signed installation link supplied separately for Devpost. The link stays outside this public repository. Use fictional records on a test site. Developers deploying from source can jump to [Forge deployment](#deploy-a-development-build-to-forge).
+
+1. A **site admin** opens the link, confirms **DecisionGuard**, reviews access and installs it for **Jira and Confluence on the same site**. If prompted separately, install into Jira first, then connect Confluence.
+2. Open an editable Jira software project. Look for **DecisionGuard** in project navigation, under **Apps** or **More**, and authorize access when prompted. A new installation starts empty.
+3. Open **Setup guide** to copy the [example tables](#create-a-decision-and-link-an-issue). Create a Confluence page and a Jira issue, then use **Link issue** to connect them. You need permission to read both sources and **Edit Issues** to manage links.
+4. For the full scenario, follow the [four-issue walkthrough](JUDGES.md). To copy tables with formatting, download the [interactive guide](demo/Judge-guide.html) using **Download raw file** on GitHub and open it in a browser.
+
+Jira is the required product in [`manifest.yml`](manifest.yml). Confluence is optional at installation time, but every live decision check needs access to a published Confluence page. You can run comparisons without Rovo or comment permission. See [permissions and privacy](#permissions-and-privacy) before posting.
+
+## Create a decision and link an issue
+
+### 1. Publish the rule in Confluence
+
+Create a page named **Customer data retention**. Insert a native table with these columns in order and publish the page.
+
+| decisionId | status | subject | attribute | operator | value | unit |
+| --- | --- | --- | --- | --- | --- | --- |
+| DATA-04 | approved | customer_export | retention | <= | 30 | days |
+
+### 2. Add the plan to Jira
+
+In the issue description, create a **Heading 2** named **Implementation facts**. Place this native table below it and save the issue.
+
+| decisionId | subject | attribute | plannedValue | unit |
+| --- | --- | --- | --- | --- |
+| DATA-04 | customer_export | retention | 90 | days |
+
+### 3. Link and scan
+
+In **DecisionGuard → Link issue**, enter the actual Jira key and the full Confluence page URL or numeric page ID. Select **Find decisions**, confirm the titles and page version, choose `DATA-04` and select **Save and scan**. The project page accepts up to four comma-separated keys from the same project. The issue panel accepts its current issue only.
+
+A 90-day plan exceeds the 30-day limit by **60 days**. Select **Review correction** to inspect a draft. On a live site, **Post comment** adds the reviewed text to Jira under your name. Verify the audience first. You can skip the comment, update the Jira value to `30` and select **Scan issues** to verify the fix.
+
+<details>
+<summary>Matching rules, accepted values and a storage region example</summary>
+
+- Use one row per decision ID in each source. Keep the header order shown above. Use single-line text cells, no merged cells, and no Markdown code blocks. The parser reads top-level native tables in Atlassian Document Format (ADF).
+- The decision must be `approved`. The ID, subject and attribute must match exactly, including case. Use up to 64 characters, starting with a letter or digit, followed by letters, digits, underscores, dots or hyphens.
+- For a duration, use `<=` and a nonnegative number with up to nine integer digits and three decimal places. Units are `day`, `days`, `hour` or `hours`. The boundary is inclusive, so 720 hours meets a 30-day maximum.
+- For `storage_region`, use `in` with distinct, comma-separated codes. Jira supplies one region. The comparison ignores case and matches whole codes. It checks the team's list without looking up provider availability.
+
+**Confluence**
+
+| decisionId | status | subject | attribute | operator | value | unit |
+| --- | --- | --- | --- | --- | --- | --- |
+| DATA-05 | approved | customer_export | storage_region | in | eu-west-1,eu-north-1 | region |
+
+**Jira**
+
+| decisionId | subject | attribute | plannedValue | unit |
+| --- | --- | --- | --- | --- |
+| DATA-05 | customer_export | storage_region | us-east-1 | region |
+
+Link a separate issue to `DATA-05`. The planned region `us-east-1` falls outside the approved list, so the result is **Conflict**.
+
+</details>
+
+## Ask DecisionGuard Analyst
+
+On a site with Rovo enabled, select a linked issue and choose **Explain with Rovo**. Replace `EXP-101` with a real issue key when trying these prompts.
+
+| Example prompt | Read-only action |
+| --- | --- |
+| “Why does EXP-101 conflict? Cite both source rows.” | `get-decision-evidence` |
+| “Which linked issues in the project containing EXP-101 could you check?” | `assess-linked-issues` |
+| “Draft a correction for EXP-101.” | `preview-correction` |
+| “For EXP-101, which other tickets would conflict at 14 days?” | `preview-limit-change` |
+
+The agent reads fresh evidence with the caller's access. The UI preview uses the timestamped scan already on screen, so rescan before comparing answers. The agent cannot post a comment, change a source or mark a conflict resolved. Check its citations against the original records.
+
+## Architecture
+
+The app uses React, TypeScript and Vite for Forge Custom UI. A Node.js 24 Forge resolver and the Rovo actions share the same comparison service. There is no separate backend, external database or model API key to configure.
+
+```mermaid
+flowchart TD
+    UI["Jira project page or issue panel"] -->|Forge bridge| Resolver["Forge resolver"]
+    Rovo["DecisionGuard Analyst"] -->|Four read actions| Guard["DecisionGuard service"]
+    Resolver --> Guard
+    Guard -->|Read issue and permissions| Jira["Jira Cloud"]
+    Guard -->|Read published page| Confluence["Confluence Cloud"]
+    Guard -->|Parse tables and compare values| Rules["Deterministic checks"]
+    Guard -->|Links, findings and posting records| KVS[("Forge KVS")]
+    Guard -->|After user confirmation| Comment["Jira comment"]
+```
+
+**Scanning.** The service checks project membership, reads up to two issues concurrently and reuses each Confluence page read within a scan. If a source cannot be read, the finding is **Unavailable**. The app withholds previously saved evidence for that source.
+
+**Posting.** The service regenerates the draft, checks permissions and reserves an operation ID in Forge storage before posting. A repeat confirmation can return the original receipt. If delivery is uncertain, **Check delivery** looks for the same author and text among the latest 100 visible comments. Jira and Forge storage do not share a transaction, so some outcomes require manual inspection.
+
+### Code map
+
+| Path | Responsibility |
+| --- | --- |
+| [`manifest.yml`](manifest.yml) · [`src/index.ts`](src/index.ts) | Modules, permissions, resolver and Rovo handlers |
+| [`ui/main.tsx`](ui/main.tsx) · [`ui/dialogs.tsx`](ui/dialogs.tsx) · [`ui/Impact.tsx`](ui/Impact.tsx) | Findings, source evidence, linking, review and previews |
+| [`src/service.ts`](src/service.ts) · [`src/forge.ts`](src/forge.ts) | Access checks, product requests, storage and comment delivery |
+| [`src/parser.ts`](src/parser.ts) · [`src/compare.ts`](src/compare.ts) · [`src/impact.ts`](src/impact.ts) | Table parsing, rule evaluation and hypothetical limits |
+| [`src/templates.ts`](src/templates.ts) · [`ui/fixtures.ts`](ui/fixtures.ts) | Shared sample rows and fictional project |
+| [`vite.config.ts`](vite.config.ts) · [`ui/local.ts`](ui/local.ts) · [`ui/live.ts`](ui/live.ts) | Build-time selection between in-memory data and the Forge bridge |
+| [`tests/`](tests/) | Domain checks, simulated product integrations and browser flow |
+
+See [API notes](API_NOTES.md) for REST endpoints, ADF handling, evidence fingerprints and delivery limits.
+
+## Permissions and privacy
+
+Product requests use the signed-in user's access through `api.asUser()`. The backend takes identity and project context from Forge. The issue panel restricts requests to the current issue.
+
+| Requested scope | Use |
+| --- | --- |
+| `read:jira-work` | Read project and issue details, check permissions and verify comment delivery |
+| `read:page:confluence` | Read the selected page, version and decision table |
+| `write:jira-work` | Post the confirmed comment as the reviewer, who must have **Add Comments** |
+| `storage:app` | Save project links, comparison results and posting records in Forge KVS |
+
+**Check the Jira audience before posting.** A comment may quote details from a restricted Confluence page. Anyone who can view the comment may see those details.
+
+Stored findings may include titles and source excerpts. Posting records include the reviewer's Atlassian account ID. Unlinking removes the active link and leaves findings and receipts in storage. These records have no automatic expiry while installed. Personal data reporting and erasure handling remain [open work](OPEN_ISSUES.md). Use fictional data for evaluation. Read the [privacy policy](PRIVACY.md) for retention and contact information.
+
+## Development
+
+After `npm ci`, run the following commands from the repository root.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the local preview with fictional records |
+| `npm run typecheck` | Check TypeScript without emitting files |
+| `npm test` | Exercise comparisons, permissions, comment delivery and Forge handlers with simulated responses |
+| `npm run build` | Build live Forge Custom UI into `dist/` |
+| `npm run build:preview` | Build the fictional preview into `preview/` for local use only |
+| `npm run check` | Run type checks, tests and the live UI build in sequence |
+| `npm run test:browser` | Start an isolated preview server and run Playwright against an installed browser |
+
+Run **both** `npm run check` and `npm run test:browser` before sharing changes. Browser tests use Microsoft Edge by default, exercise widths from 320 to 1360 pixels and save screenshots in `.artifacts/`. To use installed Chrome, set `BROWSER_CHANNEL=chrome` in your shell. In PowerShell, use `$env:BROWSER_CHANNEL = "chrome"`.
+
+<details>
+<summary>Windows shortcuts</summary>
+
+[`decisionguard.cmd`](decisionguard.cmd) looks for a local Node runtime and Forge CLI under `.tools` before using your PATH. The `.tools` directory is ignored by Git. With Node 24 and npm installed, you can use these shortcuts from PowerShell.
 
 ```powershell
-.\decisionguard.cmd forge login
-.\decisionguard.cmd forge whoami
-.\decisionguard.cmd forge site provision
-.\decisionguard.cmd forge install list -e development
+npm.cmd ci
+.\decisionguard.cmd demo
 ```
 
-After changing code, build and deploy the development version.
+Run checks in a separate terminal.
 
 ```powershell
 .\decisionguard.cmd check
-.\decisionguard.cmd forge lint -e development
-.\decisionguard.cmd forge deploy -e development
+.\decisionguard.cmd browser
 ```
 
-For a **first install** on a confirmed test site, install Jira first and connect Confluence on that same site. If both products are already connected, skip these install commands.
+The launcher also accepts `.\decisionguard.cmd forge` followed by a Forge command. Install the CLI first if you need live deployment.
 
-```powershell
-.\decisionguard.cmd forge install --demo-site -p Jira -e development
-.\decisionguard.cmd forge install --demo-site -p Confluence -e development
-.\decisionguard.cmd forge install list
-```
+</details>
 
-For an existing site use `-s your-site.atlassian.net` in place of `--demo-site`. Run `forge install --upgrade` for the relevant installation after adding scopes or a major version. Rebuild **before** deploying UI changes. Follow [the real-site walkthrough](JUDGES.md) using sample records you create in a test project and space. Verify permissions, actual source links, a Rovo tool call, a reviewed comment and the rescan.
+### Deploy a development build to Forge
 
-## Release for judging
+Skip this section for the local preview or an installation via the judge link. Deploying requires a Forge developer account, access to the app registration and permission to install on the chosen test site.
 
-The production build is deployed. Its signed installation link is kept outside the repository. The owner can check **Sharing** and copy the existing Jira and Confluence link in [DecisionGuard Distribution](https://developer.atlassian.com/console/myapps/244620ce-cc71-4dd1-96d9-da7642d476be/manage/distribution). Keep this build unlicensed and out of Marketplace submission while using [link distribution](https://developer.atlassian.com/platform/forge/distribute-your-apps/). See the [privacy policy](PRIVACY.md) and [evaluation terms](TERMS.md).
+1. Follow [Atlassian's Forge setup guide](https://developer.atlassian.com/platform/forge/getting-started/) to install the CLI and create a scoped token. Enter the token only at the interactive login prompt. This project was tested with Forge CLI 16.2.0.
 
-Have a second authorized admin install from that link on a fresh site, connect both products and follow [JUDGES.md](JUDGES.md). Leave sharing enabled through judging. Record the [demo](DEMO_SCRIPT.md), publish the video on YouTube and complete [the Devpost draft](DEVPOST.md) with real links. Check [the rules](https://codegeist2026.devpost.com/rules) and [schedule](https://codegeist2026.devpost.com/details/dates) before submitting. The listed deadline is **22 December 2026 at noon Pacific, 23 December at 01:30 IST**. Aim for 22 December at 20:00 IST.
+   ```sh
+   npm install -g @forge/cli
+   forge login
+   forge whoami
+   ```
 
-## Code map
+2. **Check the registration.** Contributors to DecisionGuard should keep the existing `app.id`. For a separately authorized, independent copy, run [`forge register`](https://developer.atlassian.com/platform/forge/cli-reference/register/) in a separate checkout. It replaces the manifest ID with a new registration.
 
-| Area | Responsibility |
+3. Build the live UI before [deploying](https://developer.atlassian.com/platform/forge/cli-reference/deploy/). Forge serves `dist/`. Keep `preview/` out of the deployment.
+
+   ```sh
+   npm run check
+   forge lint -e development
+   forge deploy -e development
+   forge install list -e development
+   ```
+
+4. For a [first installation](https://developer.atlassian.com/platform/forge/cli-reference/install/), replace `your-site.atlassian.net` with the authorized test hostname. Skip products already connected.
+
+   ```sh
+   forge install -e development -s your-site.atlassian.net -p Jira
+   forge install -e development -s your-site.atlassian.net -p Confluence
+   forge install list -e development
+   ```
+
+   For an Atlassian [demo development site](https://developer.atlassian.com/platform/forge/provision-a-demo-development-site/), use `forge site provision` and replace `-s your-site.atlassian.net` with `--demo-site`. If an existing installation needs a major version or permission upgrade, use `forge install --upgrade` for that installation.
+
+5. Open **DecisionGuard (development)** in Jira and run the [live walkthrough](JUDGES.md). Local tests simulate product responses. Verify real editor tables, permissions, Rovo actions and comment delivery separately.
+
+## Troubleshooting
+
+| Symptom | What to check |
 | --- | --- |
-| `manifest.yml`, `src/index.ts` | Jira project page and issue panel, resolver entry point, Rovo agent and four read actions |
-| `src/impact.ts`, `ui/Impact.tsx` | Hypothetical duration limits, scope filtering, and links to the affected issues |
-| `src/forge.ts`, `src/adf.ts` | Product REST calls, KVS, native comment documents |
-| `src/parser.ts`, `src/compare.ts` | Native table parsing, row selection, exact comparisons and content hashes |
-| `src/service.ts` | Project links, two simultaneous issue reads, per-scan page reuse, evidence history, previews and write receipts |
-| `ui/` | Custom UI, setup templates, local preview and live bridge |
-| `tests/` | Domain, service, manifest and browser checks |
+| npm reports `EBADENGINE` | Compare `node --version` with the Node version in `npm --versions`. Both should use Node 24.22.1 or later in the 24 line. On Windows, `where.exe node` and `where.exe npm` reveal competing installs. |
+| npm warns about React peer dependencies | Some transitive Atlaskit packages request React 18. The app uses React 19. If `npm ci` completes, run `npm run check` and the browser test against the locked versions. |
+| Browser test cannot launch | Install Edge or point `BROWSER_CHANNEL` at installed Chrome using `chrome`. |
+| The project is empty | A live install starts without sample issues. Create the records and link them. For preloaded examples, run `npm run dev`. |
+| No decision found | Publish the page, paste its full same-site URL or numeric ID and check the native table headers. Short share links lack the required page ID. |
+| Needs review or no match | Check the Jira heading, approval status, duplicate IDs, blank values, units, subject and attribute. |
+| Source unavailable | Confirm access to both records and both products on the same site. After a rate limit, wait before retrying. |
+| Draft blocked or delivery uncertain | Rescan changed evidence and review a new draft. For uncertain delivery, select **Check delivery** and inspect Jira activity for the review ID before taking further action. |
 
-## Boundaries
+## Project status and support
 
-Four issues per project, one explicit link per issue, manual scans. The app supports approved maximum durations and allowed storage regions in native tables. It cannot discover links or interpret arbitrary prose. Unrelated or unreadable sources never count as a passing check. A human still edits the Jira fact. The only product write is a reviewed comment. There is no external backend, model key, billing, scheduled task or issue seeder. See [API notes](API_NOTES.md) for the data contract and remaining delivery limits.
+DecisionGuard is a **Codegeist 2026 evaluation build** for software teams. The [20 December 2026 release notes](OPEN_ISSUES.md) record production **2.0.0** and development **2.1.0**. Independent installation and the complete live user journey remain unverified. The linked video is a local rehearsal.
+
+- **Evaluation** · [Judge guide](JUDGES.md) · [Release review](RELEASE_REVIEW.md) · [Open checks and limitations](OPEN_ISSUES.md)
+- **Submission** · [Maintainer checklist](START_HERE.md) · [Recording script](DEMO_SCRIPT.md) · [Devpost draft](DEVPOST.md)
+
+### Contributing
+
+[Open an issue](https://github.com/gireesh7014/DecisionGuard/issues) with fictional reproduction steps, expected and actual results, and your environment. Keep tokens, signed installation links and private records out of public reports. For sensitive questions, use the support contact on the installation page.
+
+Keep changes focused, add a regression test where appropriate and include verification steps in your pull request. Leave the shared Forge app ID unchanged.
+
+### License and terms
+
+Gireesh Mishra maintains DecisionGuard. See the [evaluation terms](TERMS.md) and [privacy policy](PRIVACY.md). The repository has no separate open-source license file.
