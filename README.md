@@ -43,7 +43,7 @@ Select **EXP-101**, expand **Source rows**, then choose **Preview limit change**
 | Demo issue | Jira plan | Approved 30 days | Proposed 14 days |
 | --- | --- | --- | --- |
 | EXP-101 · Retain customer exports | 90 days | Conflict | Still exceeds |
-| EXP-102 · Expire export downloads | 30 days | Within limit | **New conflict** |
+| EXP-102 · Expire export downloads | 30 days | Matches rule | **New conflict** |
 | EXP-103 · Clean up temporary exports | Missing value | Needs review | Excluded |
 | EXP-104 · Archive database backups | 90 days | No match | Excluded |
 
@@ -123,6 +123,8 @@ Link a separate issue to `DATA-05`. The planned region `us-east-1` falls outside
 
 ## Ask DecisionGuard Analyst
 
+In **Preview limit change**, choose **Explain this proposed change with Rovo**. Analyst requests a fresh **preview-limit-change** comparison for the selected issue, proposed maximum and unit. It reports new and continuing conflicts, coverage and citations. If the evidence differs from the displayed scan, rescan. From an issue panel, the preview covers one issue while the agent checks the linked project. The local preview disables this action.
+
 On a site with Rovo enabled, select a linked issue and choose **Explain with Rovo**. Replace `EXP-101` with a real issue key when trying these prompts.
 
 | Example prompt | Read-only action |
@@ -146,13 +148,16 @@ flowchart TD
     Guard -->|Read issue and permissions| Jira["Jira Cloud"]
     Guard -->|Read published page| Confluence["Confluence Cloud"]
     Guard -->|Parse tables and compare values| Rules["Deterministic checks"]
-    Guard -->|Links, findings and posting records| KVS[("Forge KVS")]
+    Guard -->|Versioned project links| Entity[("Forge Custom Entity Store")]
+    Guard -->|Findings and posting records| KVS[("Forge KVS")]
     Guard -->|After user confirmation| Comment["Jira comment"]
 ```
 
 **Scanning.** The service checks project membership, reads up to two issues concurrently and reuses each Confluence page read within a scan. If a source cannot be read, the finding is **Unavailable**. The app withholds previously saved evidence for that source.
 
-**Posting.** The service regenerates the draft, checks permissions and reserves an operation ID in Forge storage before posting. A repeat confirmation can return the original receipt. If delivery is uncertain, **Check delivery** looks for the same author and text among the latest 100 visible comments. Jira and Forge storage do not share a transaction, so some outcomes require manual inspection.
+**Link edits.** An authorized edit checks the version the reviewer saw. A conditional transaction updates the shared list. A competing edit or an uncertain response triggers a refresh, with no automatic retry. Read the [cutover guide](MIGRATION.md) before upgrading an existing installation.
+
+**Posting.** The service regenerates the draft, checks permissions and reserves an operation ID in Forge storage before posting. A repeat confirmation can return the original receipt. If delivery is uncertain, **Check delivery** checks a known comment or searches up to 100 visible comments by author and the original text fingerprint. A correction to the issue or rule does not invalidate this delivery check. Jira and Forge storage do not share a transaction, so some outcomes require manual inspection.
 
 ### Code map
 
@@ -160,7 +165,7 @@ flowchart TD
 | --- | --- |
 | [`manifest.yml`](manifest.yml) · [`src/index.ts`](src/index.ts) | Modules, permissions, resolver and Rovo handlers |
 | [`ui/main.tsx`](ui/main.tsx) · [`ui/dialogs.tsx`](ui/dialogs.tsx) · [`ui/Impact.tsx`](ui/Impact.tsx) | Findings, source evidence, linking, review and previews |
-| [`src/service.ts`](src/service.ts) · [`src/forge.ts`](src/forge.ts) | Access checks, product requests, storage and comment delivery |
+| [`src/links.ts`](src/links.ts) · [`src/service.ts`](src/service.ts) · [`src/forge.ts`](src/forge.ts) | Access checks, product requests, storage and comment delivery |
 | [`src/parser.ts`](src/parser.ts) · [`src/compare.ts`](src/compare.ts) · [`src/impact.ts`](src/impact.ts) | Table parsing, rule evaluation and hypothetical limits |
 | [`src/templates.ts`](src/templates.ts) · [`ui/fixtures.ts`](ui/fixtures.ts) | Shared sample rows and fictional project |
 | [`vite.config.ts`](vite.config.ts) · [`ui/local.ts`](ui/local.ts) · [`ui/live.ts`](ui/live.ts) | Build-time selection between in-memory data and the Forge bridge |
@@ -177,7 +182,7 @@ Product requests use the signed-in user's access through `api.asUser()`. The bac
 | `read:jira-work` | Read project and issue details, check permissions and verify comment delivery |
 | `read:page:confluence` | Read the selected page, version and decision table |
 | `write:jira-work` | Post the confirmed comment as the reviewer, who must have **Add Comments** |
-| `storage:app` | Save project links, comparison results and posting records in Forge KVS |
+| `storage:app` | Store versioned links as a custom entity, and findings and posting records in Forge KVS |
 
 **Check the Jira audience before posting.** A comment may quote details from a restricted Confluence page. Anyone who can view the comment may see those details.
 
@@ -234,7 +239,7 @@ Skip this section for the local preview or an installation via the judge link. D
 
 2. **Check the registration.** Contributors to DecisionGuard should keep the existing `app.id`. For a separately authorized, independent copy, run [`forge register`](https://developer.atlassian.com/platform/forge/cli-reference/register/) in a separate checkout. It replaces the manifest ID with a new registration.
 
-3. Build the live UI before [deploying](https://developer.atlassian.com/platform/forge/cli-reference/deploy/). Forge serves `dist/`. Keep `preview/` out of the deployment.
+3. **Existing projects** must follow the [pause and migration procedure](MIGRATION.md) before the first deployment that changes link storage. For a new installation, build the live UI before [deploying](https://developer.atlassian.com/platform/forge/cli-reference/deploy/). Forge serves `dist/`. Keep `preview/` out of the deployment.
 
    ```sh
    npm run check
@@ -270,7 +275,7 @@ Skip this section for the local preview or an installation via the judge link. D
 
 ## Project status and support
 
-DecisionGuard is a **Codegeist 2026 evaluation build** for software teams. The [20 December 2026 release notes](OPEN_ISSUES.md) record production **2.0.0** and development **2.1.0**. Independent installation and the complete live user journey remain unverified. The linked video is a local rehearsal.
+DecisionGuard is a **Codegeist 2026 evaluation build** for software teams. The updated preview and versioned links are in **development 2.3.0**. The judge link still serves **production 2.0.0**. See the [release evidence and deployment history](OPEN_ISSUES.md). Independent installation and the complete live user journey remain unverified. The linked video is a local rehearsal.
 
 - **Evaluation** · [Judge guide](JUDGES.md) · [Release review](RELEASE_REVIEW.md) · [Open checks and limitations](OPEN_ISSUES.md)
 - **Submission** · [Maintainer checklist](START_HERE.md) · [Recording script](DEMO_SCRIPT.md) · [Devpost draft](DEVPOST.md)

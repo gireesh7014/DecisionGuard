@@ -1,6 +1,16 @@
 # DecisionGuard release review · 20 December 2026
 
-**Readiness** · Production deployed. External installation, the live user journey and public video still need verification. Judge access is the most important remaining risk. Start with [the submission steps](START_HERE.md).
+**Readiness** · The revised code passed local tests and Forge lint. Development runs 2.3.0. Production remains at 2.0.0. Review the [verification log](OPEN_ISSUES.md) and [migration procedure](MIGRATION.md) before release. External installation, native editor behavior, a hosted conditional transaction, live agent evidence and recording remain open.
+
+## Candidate changes
+
+- Delivery checks verify the stored author, issue and original body fingerprint using current Jira visibility. They never issue another POST.
+- The parser isolates malformed rows only when the ID clearly belongs to another decision.
+- Project links use a versioned entity and a conditional update. Test with two writers after draining legacy invocations.
+- The impact dialog opens DecisionGuard Analyst with an optional scan reference. A changed source version or comparison requests a rescan.
+- Setup shows observed results. Theme variables and narrow layouts were exercised locally. Check Jira's actual light and dark modes before release.
+
+## Earlier review
 
 Reviewed the manifest, package scripts, project and issue UI, product adapters, resolver, KVS service, parsers, Rovo actions, browser tests, demo and documentation. The following priorities reflect the [Codegeist rules](https://codegeist2026.devpost.com/rules) and [Forge distribution requirements](https://developer.atlassian.com/platform/forge/distribute-your-apps/).
 
@@ -22,7 +32,9 @@ Reviewed the manifest, package scripts, project and issue UI, product adapters, 
 | Originality | Predict how a change from 30 to 14 days affects a different issue. Publish it and compare the actual outcome. |
 | Presentation | Start on the contradictory rows. End on one verified correction and one remaining conflict. Keep the real demonstration under five minutes. |
 
-## Security coverage and evidence gaps
+## Earlier security coverage and evidence gaps
+
+The scanner results below apply to the earlier revision. They were not rerun on the candidate.
 
 No confirmed exploitable finding was established by this focused review. The UI calls a Forge resolver. Product requests run as the current user, including permission checks for linking and posting. The four agent actions use fresh reads without writing project scans or Jira comments. No external fetch permissions, web triggers, anonymous modules or app-identity reads were observed in the app.
 

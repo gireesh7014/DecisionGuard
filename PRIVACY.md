@@ -8,15 +8,15 @@ Gireesh Mishra maintains DecisionGuard, a Forge app for comparing Jira work with
 
 DecisionGuard uses the signed-in user's permissions to read the Jira project, selected issues and linked Confluence pages. It processes issue summaries and descriptions, page titles and bodies, record identifiers, links, timestamps and page versions to compare structured entries and show the evidence behind each finding.
 
-When you ask the app to check whether a comment was posted, it can read the latest 100 visible comments on that issue. It compares the comment text and author account ID to the expected post to help prevent duplicates.
+To verify delivery, DecisionGuard reads a known comment or checks up to 100 recent comments visible to you. It compares the author account ID and a fingerprint of the comment text to the original posting record.
 
 ## What the app saves
 
 DecisionGuard uses Atlassian Forge storage for each installation. It saves the following data.
 
-- **Links** connect a Jira issue ID to a Confluence page ID and a decision ID in a project.
+- **Links** connect a Jira issue ID to a Confluence page ID and a decision ID in a project. The app versions the shared list so concurrent edits cannot silently overwrite each other. Upgraded projects may retain an earlier list as a migration backup.
 - **Findings** can include issue keys, titles, source URLs, headings, table cells and excerpts, compared values, version and time information, results, reasons, content hashes and change or resolution status. Source text can contain personal information.
-- **Posting records** include an operation identifier, the posting user's Atlassian account ID and the Jira comment ID when available. They help avoid repeat posts. The app also uses the editing user's account ID temporarily to prevent simultaneous changes to links.
+- **Posting records** include an operation identifier, the posting user's Atlassian account ID and the Jira comment ID when available. They help avoid repeat posts. The current version also saves the issue ID and fingerprints of the evidence and approved comment. Earlier versions used a temporary account ID to coordinate link edits.
 
 The app uses Atlassian services for these features. It has no separate developer-operated database, advertising integration or third-party analytics integration.
 
@@ -28,7 +28,7 @@ DecisionGuard checks source access when retrieving evidence. If you use the opti
 
 ## How long records stay
 
-Saved links, findings and posting records have no automatic expiry while the app is installed. A later recorded check can update the previous finding. Unlinking an issue removes the active link. It leaves earlier findings and posting records in storage.
+Saved links, findings and posting records have no automatic expiry while the app is installed. A later recorded check can update the previous finding. Unlinking an issue removes the active link. It leaves earlier findings, posting records and any migration backup in storage.
 
 After uninstall, Atlassian manages retained app data under its [Forge storage lifecycle](https://developer.atlassian.com/platform/forge/storage-reference/hosted-storage-data-lifecycle/). Posted comments remain in Jira and must be edited or deleted there by someone with the required permissions.
 

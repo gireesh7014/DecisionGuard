@@ -47,7 +47,7 @@ footer{padding:16px 40px;color:#51617b;font-size:13px}#status{position:fixed;bot
 <article><div class="row"><h3>Retain customer exports &nbsp; <span class="label conflict">Conflict</span></h3><button>Copy description</button></div>
 <div class="scroll"><table><thead><tr><th>decisionId</th><th>subject</th><th>attribute</th><th>plannedValue</th><th>unit</th></tr></thead>
 <tbody><tr><td>DATA-04</td><td>customer_export</td><td>retention</td><td>90</td><td>days</td></tr></tbody></table></div></article>
-<article><div class="row"><h3>Expire export downloads &nbsp; <span class="label within">Within limit</span></h3><button>Copy description</button></div>
+<article><div class="row"><h3>Expire export downloads &nbsp; <span class="label within">Matches rule</span></h3><button>Copy description</button></div>
 <div class="scroll"><table><thead><tr><th>decisionId</th><th>subject</th><th>attribute</th><th>plannedValue</th><th>unit</th></tr></thead>
 <tbody><tr><td>DATA-04</td><td>customer_export</td><td>retention</td><td>30</td><td>days</td></tr></tbody></table></div></article>
 <article><div class="row"><h3>Clean up temporary exports &nbsp; <span class="label unknown">Needs review</span></h3><button>Copy description</button></div>
@@ -62,10 +62,10 @@ footer{padding:16px 40px;color:#51617b;font-size:13px}#status{position:fixed;bot
 <li>Verify the four issue titles and page version. Select DATA-04 and <strong>Save and scan</strong>. Inspect <strong>Source rows</strong> and follow the links to Jira and Confluence.</li>
 <li>The 90-day plan exceeds the limit by 60 days. The 30-day plan meets it. The blank value needs review, and the backup has a different subject. Only <strong>2 checked · 2 unchecked</strong> is correct.</li></ol>
 <h2>5 &nbsp; Predict a change</h2>
-<p>Select the 90-day export issue, then <strong>Preview limit change</strong>. Enter 14 days. The projected count goes from one conflict to two. Select the new conflict to inspect the 30-day ticket. Confirm the approved rule remains 30.</p>
-<div class="note"><strong>Optional agent check</strong><br>With Rovo enabled, choose <strong>Explain with Rovo</strong>. Replace KEY-1 with your first issue key.</div>
-<p>“For KEY-1, which linked tickets would newly conflict at 14 days? Cite the sources, identify unchecked issues separately and explain the current finding.”</p>
-<small>Look for the DecisionGuard Analyst action and its sources. The agent has read access only. Confirm that the answer distinguishes the proposal from the approved rule.</small></section>
+<p>Select the 90-day export issue, then <strong>Preview limit change</strong>. Enter 14 days. The projected count goes from one conflict to two. The 30-day ticket is the new conflict. The approved rule remains 30.</p>
+<div class="note"><strong>Optional agent check</strong><br>In the preview, choose <strong>Explain this proposed change with Rovo</strong>. On the earlier build use <strong>Explain with Rovo</strong> on the first issue and ask which other ticket would conflict at 14 days.</div>
+<p>Look for <strong>preview-limit-change</strong>, the issue and page citations, one new conflict, one continuing conflict and two exclusions. The proposal is read-only. If the sources changed, rescan and compare again.</p>
+<small>Opening the conversation alone does not verify a tool call. Close the preview before continuing.</small></section>
 <section><h2>6 &nbsp; Try to post an outdated draft</h2>
 <ol class="steps">
 <li>Select the first ticket again. Open <strong>Review correction</strong> and keep the dialog open. In a second tab change the Confluence value from 30 to 14 and publish.</li>

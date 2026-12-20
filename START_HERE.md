@@ -1,6 +1,6 @@
 # DecisionGuard · From deployment to Devpost
 
-Production is already deployed. You only need your normal browser for these steps. Use the Atlassian account that registered DecisionGuard. Never send your API token, password or one-time codes.
+Development 2.3.0 is ready for the live checks below. Production 2.0.0 predates the changes. Review the [release evidence](OPEN_ISSUES.md) and [storage cutover](MIGRATION.md) before upgrading production. Use the Atlassian account that registered DecisionGuard. Never send your API token, password or one-time codes.
 
 ## 1. Check the judge installation link
 
@@ -11,14 +11,17 @@ Production is already deployed. You only need your normal browser for these step
 
 ## 2. Run a real test
 
-- [ ] Open [the existing Jira demo site](https://one-atlas-u5a5m.atlassian.net/jira) and [Confluence](https://one-atlas-u5a5m.atlassian.net/wiki) in two tabs. The development build is already installed there.
+- [ ] Open [the existing Jira demo site](https://one-atlas-u5a5m.atlassian.net/jira) and [Confluence](https://one-atlas-u5a5m.atlassian.net/wiki) in two tabs. Check the active development version before recording.
 - [ ] Open [the interactive guide](demo/Judge-guide.html) from the project folder in your browser. Start with step 2 on the demo site.
 - [ ] In Confluence, choose a test space, create a page, copy the approved table, paste it, publish the page and copy its full URL.
 - [ ] In a Jira software project, create the four example issues from the guide. Use **Copy description** for each one. Check that the heading and table pasted correctly. Note the keys Jira assigns.
 - [ ] In that project's navigation, open **DecisionGuard (development)**. Grant consent if asked. Click **Link issue**, paste the four keys separated by commas and the page URL. Click **Find decisions**, choose **DATA-04**, then **Save and scan**.
-- [ ] Expect one conflict, one within limit, one needs review and one no match. Select the 90-day ticket and click **Preview limit change**. Enter **14 days**. The 30-day ticket should become an additional projected conflict. The source should still say 30.
-- [ ] Choose **Explain with Rovo**. Ask “For KEY-1, which other linked tickets would newly conflict if we approved a 14-day limit?” Use your actual first key. Verify that the agent uses its tool and cites the correct page and issue.
+- [ ] Expect one conflict, one **Matches rule**, one needs review and one no match. Select the 90-day ticket and click **Preview limit change**. Enter **14 days**. The 30-day ticket should become an additional projected conflict. The source should still say 30.
+- [ ] In the 14-day preview, choose **Explain this proposed change with Rovo**. Check the actual **preview-limit-change** invocation, citations and exclusions. If the control is missing, verify which build is installed.
 - [ ] Follow steps 5–8 of [the detailed walkthrough](JUDGES.md#walkthrough) to test the stale draft, a single reviewed comment on a fictional issue, and verification of a manual correction.
+
+- [ ] Verify a committed transaction in development logs. Run the [two-editor test](MIGRATION.md#development-deployment) and record the date, version, role and observed result. Check consent with a second authorized account.
+- [ ] Once development checks pass, obtain production release authorization and follow the same migration procedure. The existing installation link serves the production build.
 
 ## 3. Confirm access for an outside judge
 

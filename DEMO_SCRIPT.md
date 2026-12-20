@@ -20,13 +20,13 @@ Record the deployed app on a test site. Prepare the [four fictional records](JUD
 
 **Say** “Only two comparisons completed. Thirty days meets the maximum. A missing plan needs review. Ninety days on a database backup has a different subject, so we leave it unchecked. Here’s the actionable conflict. The approved row says 30, the implementation row says 90, and the difference is 60 days. I can open either original and see which page version was checked. A lead can make this call without trusting a generated summary.”
 
-## 1:35–2:15 · Predict the change
+## 1:35–2:15 · Predict the change with DecisionGuard Analyst
 
-**Show** Preview limit change. Type 14 days. Highlight the newly affected key. Close the preview, select the first issue, then choose Explain with Rovo. Use the real key and show the agent's tool activity and citations.
+**Show** Select the first ticket and open **Preview limit change**. Enter 14 days. Hold on the newly affected key. Choose **Explain this proposed change with Rovo** in the dialog. Show the real **preview-limit-change** invocation, source links and the answer. Close the preview.
 
-**Prompt** “For KEY-1, which other linked issues would newly conflict if the maximum dropped to 14 days? Cite the evidence and state how many you could compare.”
+**Say** “The team is considering two weeks. Our 30-day ticket would become a second conflict. I can ask Analyst to check that proposal against the latest sources. Here are the two tickets it compared, the one new conflict and the two exclusions. The approved page still says 30 days.”
 
-**Say** “Suppose the team is considering a two-week limit. Before changing the source, I can see exactly which ticket would newly conflict. The 30-day plan is the one to watch. Analyst can answer the same question using fresh evidence and the same comparison logic. This is a forecast. The page still says 30 days.”
+**Recording check** If the sources changed, rescan and explain the difference. If the agent cannot run, show only the preview, drop the tool narration and leave the bonus unclaimed. Never substitute simulated chat for a tool invocation.
 
 ## 2:15–3:00 · Change the decision while reviewing
 

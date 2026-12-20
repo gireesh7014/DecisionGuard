@@ -1,6 +1,6 @@
 # Test DecisionGuard on your site
 
-**Can you spot the ticket a tighter limit would break?** Start with a 30-day Confluence decision and four fictional Jira tickets. Preview 14 days, then publish the change to check the prediction. The first four steps of the [walkthrough](#walkthrough) require no Jira comments.
+**Can you spot the ticket a tighter limit would break?** Start with a 30-day Confluence decision and four fictional Jira tickets. Preview 14 days, then publish the change to check the prediction. The first four steps of the [walkthrough](#walkthrough) require no Jira comments. The current production build labels a pass **Within limit**. The updated development build labels it **Matches rule**.
 
 Use the installation link supplied with the Devpost entry. To copy all five tables, open the [interactive guide file](demo/Judge-guide.html) on GitHub, select **Download raw file** and open the downloaded file in your browser. You can also use the [two-page PDF](demo/Judge-guide.pdf) or the tables below.
 
@@ -49,9 +49,9 @@ Create the following Jira issues. In each description use a real **Heading 2** n
 ## Walkthrough
 
 1. In the project view choose **Link issue**, paste the four assigned keys separated by commas and the published page URL, then **Find decisions**. Verify all four titles, the page and page version. Choose DATA-04 and **Save and scan**. The individual issue panel accepts one issue.
-2. Click **Scan issues**. Expect one conflict, one within limit, one needs review and one no match. Only two comparisons completed. Select each row and expand **Source rows**. The backup has a different subject. A 30-day plan meets the limit.
+2. Click **Scan issues**. Expect one conflict, one **Matches rule**, one needs review and one no match. Only two comparisons completed. Select each row and expand **Source rows**. The backup has a different subject. A 30-day plan meets the limit.
 3. Select the first issue. Compare the 90-day Jira fact with the 30-day maximum. Follow both source links. Open the DecisionGuard panel from the issue to verify the single-issue view.
-4. Select **Preview limit change** and enter 14 days. The 30-day ticket becomes a new projected conflict. Two tickets remain excluded. Close the preview and confirm that the approved maximum is unchanged. Where enabled, choose **Explain with Rovo**. Ask DecisionGuard Analyst “Which issues linked to this decision would newly conflict at 14 days?” Include the first key. Verify the projected issue, coverage, citations and tool activity. The agent never posts.
+4. Select **Preview limit change** and enter 14 days. The 30-day ticket becomes a new projected conflict. Two tickets remain excluded. Confirm the approved limit stays at 30 days. With Rovo enabled, choose **Explain this proposed change with Rovo** inside the preview. Verify the **preview-limit-change** tool, issue and page citations, one new conflict, one continuing conflict and two excluded issues. A changed page or accessible scope can produce a different result. Rescan before comparing. If you see the earlier build, use **Explain with Rovo** on the first issue and ask which linked issue would newly conflict at 14 days. Close the preview.
 5. **Test stale evidence on fictional data.** Select the 90-day issue and open **Review correction**. In another tab change the Confluence maximum to 14, then publish. If the test project permits comments, confirm the previous draft. Expect a rescan request and no new comment. Otherwise close the draft. Rescan and leave the approved limit at 14. Both export plans now conflict, as predicted.
 6. **Test a harmless edit.** Add a paragraph outside the table, publish and rescan. The version changes. The same contradiction remains without a new rule change.
 7. **Review and act.** On the first fictional issue review the full text and audience. Select **Post comment** only if this test project may receive the comment. Open the returned link and check its author. The issue facts are unchanged. Rescanning still reports the conflict.
@@ -62,8 +62,10 @@ Create the following Jira issues. In each description use a real **Heading 2** n
 
 ## Troubleshooting
 
+- Link edit unconfirmed — choose **View refreshed links**. Check the current mapping before editing again. A competing edit may have won, or the original change may already be visible.
+
 - Installation unavailable — sign in as a site admin and check that the same site has Jira and Confluence. If access is restricted to the developer's organization, ask the app owner to check external sharing.
 - No decisions found — publish the current page and verify the native header row, exact field order and full page ID. On Jira, the section name must be an actual heading.
 - Source unavailable — check that both products are connected on the same site and the current user may read each source. A 429 response means to wait and retry.
-- Comment delivery uncertain — choose **Check delivery** and inspect the issue activity for the review ID. Avoid manual duplicate posts.
+- Comment delivery uncertain — keep the review open and choose **Check delivery**. The original comment can be found even after its source changes. If it cannot be verified, inspect Jira activity for the review ID. Avoid duplicate posts.
 - Rovo unavailable — the project scan, evidence, comment review and correction workflow still work independently.

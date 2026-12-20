@@ -4,13 +4,15 @@
 
 **Category** · Apps for Software Teams
 
-**Submission status** · Draft. The production installation link has been generated for Jira and Confluence. Verify an independent installation and record a public YouTube demo before submission. The project description runs from Inspiration through Scope and impact.
+**Target bonus** · Best Agents, pending a recorded live action.
+
+**Submission status** · Draft. The production installation link has been generated for Jira and Confluence. The description below targets development 2.3.0. Verify the new workflow on the demo site, release it to production with approval, test an independent installation and record a public YouTube demo before submission. The project description runs from Inspiration through Scope and impact.
 
 ## Judge access
 
 Use the signed URL in the Devpost installation field. Keep it separate from the public project description. Provide the following setup instructions to the judges.
 
-> A site admin installs DecisionGuard for Jira and Confluence on one test site. Open DecisionGuard in a Jira software project and authorize access. Follow the [sample tables and walkthrough](https://github.com/gireesh7014/DecisionGuard/blob/main/JUDGES.md) to create a fictional Confluence page and four issues. Link all four to DATA-04. Expect one conflict, one pass and two unchecked issues. Preview a 14-day limit to find the second conflict. Rovo and posting a test comment are optional. No external API key is needed.
+> A site admin installs DecisionGuard for Jira and Confluence on one test site. Open DecisionGuard in a Jira software project and authorize access. Follow the [sample tables and walkthrough](https://github.com/gireesh7014/DecisionGuard/blob/main/JUDGES.md) to create a fictional Confluence page and four issues. Link all four to DATA-04. Expect one conflict, one pass and two unchecked issues. Preview a 14-day limit to find the second conflict. Choose Explain this proposed change with Rovo to check the prediction against fresh sources where available. Posting a test comment is optional. No external API key is needed.
 
 ## Inspiration
 
@@ -26,11 +28,11 @@ DecisionGuard shows the complete Jira comment before posting. If the evidence ch
 
 ## How we built it
 
-Forge hosts the Jira project page, issue panel, TypeScript resolvers, KVS records and Rovo agent. React Custom UI presents the evidence. Jira and Confluence reads run with the caller’s access. The service parses native tables, matches an explicit decision ID, subject and attribute, normalizes hours and days, and checks permitted storage regions. The comparison is deterministic. No external inference service is required.
+Forge hosts the Jira project page, issue panel, TypeScript resolvers and Rovo agent. Conditional updates protect shared links in the Custom Entity Store. Forge KVS holds findings and posting records. React Custom UI presents the evidence. Jira and Confluence reads run with the caller’s access. The service parses native tables, matches an explicit decision ID, subject and attribute, normalizes hours and days, and checks permitted storage regions. The comparison is deterministic. No external inference service is required.
 
 ## The hard part
 
-The difficult case is a moving target. A page version can change because someone fixed a typo. A policy change can make a draft obsolete. We track the relevant rows independently of the version, reread the sources before commenting, and reserve the operation before sending it. When delivery is uncertain, the app looks for the existing comment. A comment alone cannot close the finding.
+The difficult case is a moving target. A page version can change because someone fixed a typo. A policy change can make a draft obsolete. We track the relevant rows independently of the version, reread the sources before commenting, and reserve the operation before sending it. When delivery is uncertain, the app checks visible Jira comments against the original author and a fingerprint of the approved text. That works even when someone has corrected the ticket in the meantime. A comment alone cannot close the finding.
 
 ## Scope and impact
 
@@ -40,7 +42,7 @@ The initial audience is an engineering lead checking up to four high-risk ticket
 
 Include this section and select **Best Agents** only after recording a successful live tool invocation.
 
-DecisionGuard Analyst is a Forge `rovo:agent` with four read-only tools. It can fetch evidence, assess linked issues, preview a correction or forecast which tickets would conflict under a proposed limit. It uses the same user-authorized service as the Jira UI and is instructed to cite the issue and page, explain gaps and separate proposed changes from approved decisions. Comment approval remains in Jira.
+DecisionGuard Analyst is a Forge `rovo:agent` with four read-only tools. It can fetch evidence, assess linked issues, preview a correction or forecast which tickets would conflict under a proposed limit. It uses the same user-authorized service as the Jira UI and is instructed to cite the issue and page, explain gaps and separate proposed changes from approved decisions. The impact dialog sends the proposed maximum, unit, issue key and a reference to the displayed comparison. Analyst calls preview-limit-change using fresh sources. The tool distinguishes new conflicts from continuing ones, reports excluded issues and flags differences from the displayed comparison. Comment approval remains in Jira.
 
 ## Submission checklist
 
