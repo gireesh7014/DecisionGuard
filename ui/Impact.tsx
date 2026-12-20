@@ -58,6 +58,7 @@ export function Impact({board, item, close, inspect, rovo}: {
       <button className="rovo" onClick={explain} disabled={busy || !result || !rovo || !!client.demo}>
         <Sparkles/>{busy ? 'Opening Rovo…' : 'Explain this proposed change with Rovo'}</button>
       <small>{client.demo ? 'Rovo requires a connected Atlassian site.' : !rovo ? 'Rovo is unavailable here. You can still inspect the preview.' :
+        board.issueKey ? 'This panel shows one issue. Rovo checks the linked project. Compare results on the project page.' :
         'Rovo reads the latest sources. Rescan if its results differ from this preview.'}</small>
       {launch === 'failed' && <p className="error" role="alert">Could not open Rovo. Check your site access and try again. Your proposal is unchanged.</p>}
       {launch === 'opened' && <p role="status">Check the Rovo conversation for tool activity and source links.</p>}

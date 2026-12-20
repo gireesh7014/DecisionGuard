@@ -56,7 +56,10 @@ export function SetupStatus({ board, rovo }: { board?: Board; rovo?: boolean }) 
     <li><strong>Jira</strong>{board ? board.project.name : 'No project verified'}</li>
     <li><strong>Confluence</strong>{!board ? 'Not checked' : !total ? 'Link a published page' :
       sources ? `${sources} of ${total} linked checks read the page` : 'Check source access'}</li>
-    <li><strong>Scan</strong>{!total ? 'Waiting for links' : `${board!.checked} checked · ${board!.unchecked} unchecked`}</li>
+    <li><strong>Scan</strong>{!board || !total ? 'Waiting for links' : `${board.checked} checked · ${board.unchecked} unchecked`}</li>
+    {!!total && <li><strong>Decision rows</strong>{!sources ? 'Check source access' :
+      board?.items.some(item => item.status === 'review') ? 'Review flagged tables' :
+      board?.checked ? 'Supported comparison found' : 'Check subject and attribute'}</li>}
     <li><strong>Rovo</strong>{client.demo ? 'Live site only' : rovo === undefined ? 'Checking availability…' :
       rovo ? 'Enabled on site' : 'Unavailable here'}</li>
   </ul>
@@ -162,6 +165,7 @@ export function Review({ item, draft, close, scan, stale }: {
   const [simulated, simulate] = useState(false)
   async function post() {
     start(true)
+    setError('')
     try {
       set(await client.call({ op: result?.uncertain ? 'reconcile' : 'post', draft }) as Receipt)
     } catch (error) {
@@ -185,7 +189,7 @@ export function Review({ item, draft, close, scan, stale }: {
     {error && <p role="alert" className="error">{error}</p>}
     <footer>
       <button disabled={busy} onClick={close}>{result?.commentId ? 'Close' : 'Cancel'}</button>
-      {error || result?.commentId ? <button className="primary" onClick={scan}><RefreshCw/>Rescan</button>
+      {(error && !result?.uncertain) || result?.commentId ? <button className="primary" onClick={scan}><RefreshCw/>Rescan</button>
         : <button className="primary" disabled={busy} onClick={post}><MessageSquareText/>{busy ? 'Checking…' : result?.uncertain ? 'Check delivery' : client.demo ? 'Simulate comment' : 'Post comment'}</button>}
     </footer>
   </Dialog>

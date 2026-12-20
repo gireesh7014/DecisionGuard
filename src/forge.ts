@@ -17,6 +17,8 @@ export const storage: Store = {
   async replaceProject(key, before, next) {
     const conditions = new Filter<ProjectLinks>().and('version', FilterConditions.equalTo(before))
     await kvs.transact().set<ProjectLinks>(key, next, { entityName: 'project-links', conditions }).execute()
+    // Confirm a committed transaction in Forge logs without recording identifiers or source content.
+    console.info('DecisionGuard project-links transaction committed', { version: next.version })
   },
   async claim(key, value) {
     try {

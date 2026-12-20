@@ -146,6 +146,7 @@ async function main() {
         await fits(mode + ' long source titles')
         await click('Preview limit change')
         await p.getByLabel('Proposed maximum').fill('14')
+        if (mode === 'panel') await p.getByText('This panel shows one issue.', { exact: false }).waitFor()
         await click(rovoProposal)
         await p.getByRole('alert').filter({ hasText: 'Could not open Rovo' }).waitFor()
         assert.equal(await p.locator('body').getAttribute('data-request'), 'EXP-101/14/days')

@@ -44,6 +44,8 @@ test('invalid and over-cap legacy values, invalid entities and failed reads neve
   records.set(key, links)
   entities.set(key, { version: 0, links: [] })
   await assert.rejects(guard.scan(false), /version/)
+  entities.set(key, { version: 2147483647, links })
+  await assert.rejects(remove('101', 2147483647), /version limit/)
   store.readProject = async () => { throw new Error('Storage unavailable') }
   await assert.rejects(guard.scan(false), /Storage unavailable/)
   store.readProject = async () => undefined
@@ -79,7 +81,7 @@ test('concurrent initialization and concurrent edits each have one winner, stale
   }
 })
 
-test('lost transaction responses and competing creates trigger a fresh read without automatic retry', async () => {
+test('lost transaction responses trigger a fresh read without automatic retry', async () => {
   const { store, remove, entities } = setup()
   let sends = 0
   const write = store.replaceProject
@@ -120,4 +122,19 @@ test('the installed Forge SDK serializes a create-only entity followed by a vers
     set: [{ key, entityName: 'project-links', value: next,
       conditions: { and: [{ property: 'version', condition: 'EQUAL_TO', values: [1] }] } }],
   })
+})
+
+test('a missing legacy list can initialize, but a failed conditional creation never writes a replacement', async () => {
+  const { guard, store, entities, records } = setup()
+  records.delete(key)
+  const link = { op: 'link' as const, linkVersion: 0, page: '204', key: 'EXP-101', decisionId: 'DATA-04' }
+  const create = store.createProject
+  store.createProject = async () => { throw new Error('Create timed out') }
+  const uncertain = await guard.run(link) as Board
+  assert.ok(uncertain.linkNotice)
+  assert.equal(entities.size, 0)
+  store.createProject = create
+  assert.equal((await guard.run(link) as Board).linkVersion, 2)
+  assert.equal(entities.get(key)!.links.length, 1)
+  assert.equal(records.has(key), false)
 })

@@ -16,8 +16,8 @@ function validate(value: unknown): Link[] {
   const invalid = new UserError('Invalid stored links. Ask the app owner to inspect this project before editing.')
   if (!Array.isArray(value) || value.length > LIMIT) throw invalid
   const ids = new Set<string>()
-  return value.map(row => {
-    if (!row || typeof row.decisionId !== 'string' || !token.test(row.decisionId) || ids.has(row.issueId)) throw invalid
+  return Array.from(value, row => {
+    if (!row || Array.isArray(row) || typeof row.decisionId !== 'string' || !token.test(row.decisionId) || ids.has(row.issueId)) throw invalid
     ids.add(row.issueId)
     return { issueId: numeric(row.issueId), pageId: numeric(row.pageId), decisionId: row.decisionId }
   })
@@ -30,7 +30,7 @@ export async function readProjectLinks(db: LinkStore, key: string): Promise<Proj
     const legacy = await db.get<unknown>(key)
     return { version: 0, links: legacy === undefined ? [] : validate(legacy) }
   }
-  if (!record || !Number.isSafeInteger(record.version) || record.version < 1) {
+  if (!record || !Number.isSafeInteger(record.version) || record.version < 1 || record.version > 2147483647) {
     throw new UserError('Invalid project link version. Contact the app owner.')
   }
   return { version: record.version, links: validate(record.links) }
@@ -41,6 +41,7 @@ export async function editProjectLinks(db: LinkStore, key: string, seen: number,
   if (db.linksPaused()) throw new UserError('Link edits are paused during a storage upgrade. Try again after the upgrade.')
   const current = await readProjectLinks(db, key)
   if (seen !== current.version) return 'Links changed since your scan. Check the refreshed list before trying again.'
+  if (current.version === 2147483647) throw new UserError('Link version limit reached. Ask the app owner to review storage.')
   const links = current.links.filter(link => !targets.includes(link.issueId))
   if (source && links.length + targets.length > LIMIT) throw new UserError('Four issues per project. Unlink an issue to make room.')
   if (source) links.push(...targets.map(issueId => ({ issueId, ...source })))

@@ -373,3 +373,26 @@ test('unreliable IDs from merged cells or damaged headers cannot be filtered awa
     assert.equal((await check()).status, 'review')
   }
 })
+
+test('publishing the proposed 14-day maximum produces the two predicted conflicts and one verified correction', async () => {
+  const { guard, rules, facts, source, comments } = setup()
+  const start = await guard.scan(true)
+  const projection = projectLimit(start, start.items[0], '14', 'days')
+  assert.deepEqual(projection.newlyAffected, ['EXP-102'])
+  const stale = await guard.draft('101', start.items[0].fingerprint)
+  rules([...sampleRule.slice(0, 5), '14', 'days'])
+  source.version++
+  await assert.rejects(guard.run({ op: 'post', draft: stale }), /Rescan/)
+  assert.equal(comments.length, 0)
+  const current = await guard.scan(true)
+  assert.deepEqual(current.items.filter(i => i.status === 'conflict').map(i => i.key),
+    [...projection.continuing, ...projection.newlyAffected])
+  const fresh = await guard.draft('101', current.items[0].fingerprint)
+  const receipt = await guard.run({ op: 'post', draft: fresh }) as Receipt
+  assert.match(receipt.url!, /EXP-101\?focusedCommentId=1/)
+  assert.equal(comments.length, 1)
+  facts(sampleFact('14'))
+  const corrected = await guard.scan(true)
+  assert.deepEqual(corrected.items.map(i => i.resolved), [true, false, false, false])
+  assert.deepEqual(corrected.items.map(i => i.status), ['pass','conflict','review','unrelated'])
+})
