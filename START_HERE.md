@@ -2,19 +2,12 @@
 
 Production is already deployed. You only need your normal browser for these steps. Use the Atlassian account that registered DecisionGuard. Never send your API token, password or one-time codes.
 
-## 1. Get the judge installation link
+## 1. Check the judge installation link
 
-- [ ] Open [DecisionGuard Distribution](https://developer.atlassian.com/console/myapps/244620ce-cc71-4dd1-96d9-da7642d476be/manage/distribution). If you land on the app list, choose **DecisionGuard → Distribution**.
-- [ ] Find **Distribution controls**, click **Edit**, then choose **Sharing**. The organization-only option prevents outside judges from installing.
-- [ ] Complete the fields on the form. Use **DecisionGuard** for the name, your actual developer or team name, and a contact address you monitor if requested. Only enter URLs you control and that actually work.
-- [ ] Click **Save changes**. Choose **Jira** and **Confluence** for the installation link. Copy the generated installation link. Keep sharing enabled through judging.
-- [ ] Open that link in a normal browser. Look for the installation screen with the correct app name. The owner console and demo site URLs serve other purposes. The link that belongs in Devpost is the one copied from Distribution.
-
-Suggested short description
-
-> Compare Jira plans with approved Confluence decisions and preview which tickets a changed limit would affect.
-
-If the form or buttons differ, capture the screen with any personal details hidden. [Atlassian’s sharing guide](https://developer.atlassian.com/platform/forge/distribute-your-apps/#start-sharing-your-app) describes the process.
+- [x] Generate a production installation link. The supplied URL matches the DecisionGuard app ID and includes Jira and Confluence.
+- [ ] In the owner's local checkout, open `.artifacts/Devpost/Open-Devpost.html` in a browser. Select **Open installer** and sign in normally. Confirm that the installation screen names **DecisionGuard** and offers both products. The local package is excluded from Git.
+- [ ] Confirm **Sharing** in [DecisionGuard Distribution](https://developer.atlassian.com/console/myapps/244620ce-cc71-4dd1-96d9-da7642d476be/manage/distribution). The organization-only option prevents outside judges from installing. Keep the current link active through judging. Generating a replacement invalidates the earlier link. See [Atlassian's sharing guide](https://developer.atlassian.com/platform/forge/distribute-your-apps/#start-sharing-your-app).
+- [ ] Use **Copy installation link** to paste the entire URL into Devpost. If you need another copy, use the existing link in Distribution. Keep the signed link out of public project files.
 
 ## 2. Run a real test
 
@@ -36,5 +29,5 @@ If the form or buttons differ, capture the screen with any personal details hidd
 
 - [ ] Watch the [local rehearsal](demo/DecisionGuard-preview.mp4) for pacing. Record your own **live Forge workflow** using [DEMO_SCRIPT.md](DEMO_SCRIPT.md). Hide unrelated customer data, account details and notifications. Include real agent activity for Best Agents.
 - [ ] Keep the English demo under five minutes. Upload to YouTube, set visibility to **Public**, and verify playback in a signed-out window.
-- [ ] Open [Codegeist 2026](https://codegeist2026.devpost.com/), register if necessary and open your submission. Choose **Apps for Software Teams**. Use [DEVPOST.md](DEVPOST.md) for your description. Include the generated installation link, accessible test instructions, and public video. Select **Best Agents** if the working agent is demonstrated.
+- [ ] Open [Codegeist 2026](https://codegeist2026.devpost.com/), register if necessary and open your submission. Choose **Apps for Software Teams**. Use [DEVPOST.md](DEVPOST.md) for your description. Include the installation link, [public test instructions](https://github.com/gireesh7014/DecisionGuard/blob/main/JUDGES.md) and public video. Reopen the saved entry to check the complete link. Select **Best Agents** if the working agent is demonstrated.
 - [ ] Submit and check the confirmation. The [official schedule](https://codegeist2026.devpost.com/details/dates) closes on 22 December 2026 at noon PST, which is **23 December at 1:30 a.m. IST**. Aim to finish by 8 p.m. IST on 22 December. Check the [full rules](https://codegeist2026.devpost.com/rules) before submission.

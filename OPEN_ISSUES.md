@@ -1,6 +1,6 @@
 # Release status · 20 December 2026
 
-**Production deployed, judge access unverified.** Forge reports production 2.0.0 deployed successfully and zero production installations at last check. The same revision runs as development 2.1.0 on the demo site. A signed-in console session is needed to confirm sharing and obtain the actual installation link. The CLI cannot confirm that setting by listing installations.
+**Production deployed, judge access unverified.** The generated installation URL matches the production app ID and includes Jira and Confluence. An anonymous request reached the Atlassian console. A signed-in administrator outside the owner's organization still needs to test installation. The same app revision runs as production 2.0.0 and development 2.1.0.
 
 ## Verified on Windows
 
@@ -22,7 +22,7 @@
 1. Open the existing demo site as the signed-in user. Verify the Jira project page, issue panel, user consent, native editor tables, actual page version reads and all four outcomes. See the [live walkthrough](JUDGES.md#prepare-a-test-area).
 2. Use fictional records to verify stale drafts, the Jira comment ID and URL, access revocation, and correction on rescan. Test the KVS conditional write under concurrent confirmations.
 3. Demonstrate **DecisionGuard Analyst** using real action calls and real citations. Until then, leave the Best Agents claim out of the submission. Verify the portal and consent flow on a second user.
-4. Open [DecisionGuard Distribution](https://developer.atlassian.com/console/myapps/244620ce-cc71-4dd1-96d9-da7642d476be/manage/distribution) in a regular browser. Select **Sharing** for external admins, choose Jira and Confluence, and copy the generated installation link. Have another admin install from the link on a fresh authorized site. Leave access active for the judges.
+4. Check **Sharing** in [DecisionGuard Distribution](https://developer.atlassian.com/console/myapps/244620ce-cc71-4dd1-96d9-da7642d476be/manage/distribution). Have an authorized external admin install from the existing link on a fresh Jira and Confluence test site and follow the [walkthrough](JUDGES.md). Leave access active for the judges.
 5. Record the real flow, publish a public YouTube demo under five minutes and submit the required fields and working links on Devpost. See [the submission checklist](DEVPOST.md).
 
 ## Operational limits
@@ -31,4 +31,4 @@
 - One linked decision per issue. No automatic requirement discovery, scheduled scans or inferred approvals. The installed app uses Confluence as its decision source. Live page access under a signed-in user's permissions still needs verification.
 - Freshness is established on a read, preview or confirmation. An open screen can age. The final read and Jira write cannot be made atomic across products.
 - Unknown comment outcomes block automatic resubmission. The latest 100 visible comments are checked. An unresolved receipt requires human inspection. No automatic deletion of old scan and receipt keys on unlink.
-- Link sharing, reviewed comment visibility and storage retention should be assessed before using sensitive project data. Use fictional material for the public demo.
+- Use fictional material for the public demo. The app retains account IDs in posting records and can retain source excerpts. The [privacy policy](PRIVACY.md) describes this behavior. Personal data reporting and erasure handling remain open work under [Atlassian's privacy guidance](https://developer.atlassian.com/platform/forge/user-privacy-guidelines/).

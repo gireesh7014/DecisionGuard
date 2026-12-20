@@ -33,7 +33,7 @@ footer{padding:16px 40px;color:#51617b;font-size:13px}#status{position:fixed;bot
 <header><span>DecisionGuard &nbsp; / &nbsp; Judge walkthrough</span><h1>What changes if the limit drops to 14 days?</h1>
 <p>Compare an approved Confluence decision with four fictional Jira plans. Predict the impact of a change, then publish the change and check the prediction.</p></header>
 <section><h2>1 &nbsp; Install on one test site</h2>
-<p>Open the installation link provided in the Devpost submission as a site admin. Select <strong>Jira and Confluence on the same site</strong>. If prompted separately, install Jira first and connect Confluence. Review permissions and authorize the app.</p>
+<p>As a site admin, open the installation link from Devpost. Confirm <strong>DecisionGuard</strong> and review permissions. Install for <strong>Jira and Confluence on the same site</strong>. If prompted separately, install into Jira first, then connect Confluence.</p>
 <p class="muted">Choose a test software project and a test space where you can create and edit records. You need Edit Issues to link, Add Comments to post, and access to both sources. Rovo is optional for the core flow.</p>
 <h2>2 &nbsp; Publish a Confluence page</h2>
 <p>Title it <strong>Customer data retention</strong>. Paste this table, publish it, and copy its numeric page ID or the full address from the browser.</p>
@@ -69,11 +69,11 @@ footer{padding:16px 40px;color:#51617b;font-size:13px}#status{position:fixed;bot
 <section><h2>6 &nbsp; Try to post an outdated draft</h2>
 <ol class="steps">
 <li>Select the first ticket again. Open <strong>Review correction</strong> and keep the dialog open. In a second tab change the Confluence value from 30 to 14 and publish.</li>
-<li>Confirm only on the fictional test issue. The app should block the outdated draft. <strong>Rescan</strong> and compare the two conflicts to the earlier prediction.</li>
-<li>Open a new preview on the first ticket. Check that the Jira audience may see the cited decision. Choose <strong>Post comment</strong> once. Open the returned comment link. A scan should still show a conflict.</li>
+<li>Confirm only if the test project allows comments. Expect the app to block the outdated draft. Otherwise close it. Rescan with the limit still at 14 days. Compare both conflicts to the prediction.</li>
+<li>Optional for authorized testers only. Select <strong>Review correction</strong> again on the first ticket. Check the text and audience. Choose <strong>Post comment</strong> once. Open the comment link. The conflict should remain.</li>
 <li>Manually change the first Jira planned value from 90 to 14 and save. Select <strong>Scan issues</strong>. The first issue should show <strong>Resolved</strong>. The second still conflicts. Two issues remain unchecked.</li>
 </ol>
-<div class="note"><strong>Extra check</strong> · Add a paragraph outside the decision table and publish. A rescan should show a new page version with the same checked outcomes.</div>
+<div class="note"><strong>Reset the example</strong> · Restore the Confluence limit to 30 days and the first Jira plan to 90 days. Rescan to return to one conflict, one pass and two unchecked issues.</div>
 </section>
 <section><h2>When a check cannot run</h2>
 <p>Check site connections and page visibility. Use the full page URL or numeric ID, exact headers, one row per decision ID and a real heading in Jira. If delivery is uncertain, use <strong>Check delivery</strong> and inspect the review ID before taking further action.</p>

@@ -4,7 +4,13 @@
 
 **Category** · Apps for Software Teams
 
-**Submission status** · Draft. Before submitting, insert the real production installation link, the public YouTube URL and the judge instructions. Remove this status paragraph after verifying the release.
+**Submission status** · Draft. The production installation link has been generated for Jira and Confluence. Verify an independent installation and record a public YouTube demo before submission. The project description runs from Inspiration through Scope and impact.
+
+## Judge access
+
+Use the signed URL in the Devpost installation field. Keep it separate from the public project description. Provide the following setup instructions to the judges.
+
+> A site admin installs DecisionGuard for Jira and Confluence on one test site. Open DecisionGuard in a Jira software project and authorize access. Follow the [sample tables and walkthrough](https://github.com/gireesh7014/DecisionGuard/blob/main/JUDGES.md) to create a fictional Confluence page and four issues. Link all four to DATA-04. Expect one conflict, one pass and two unchecked issues. Preview a 14-day limit to find the second conflict. Rovo and posting a test comment are optional. No external API key is needed.
 
 ## Inspiration
 
@@ -38,6 +44,6 @@ DecisionGuard Analyst is a Forge `rovo:agent` with four read-only tools. It can 
 
 ## Submission checklist
 
-- Test the production link as a non-contributor admin on another authorized site. Supply [installation and sample steps](JUDGES.md) in a location the judges can access.
+- Test the production link as a non-contributor admin on another authorized site. Verify that the saved installation URL still includes both products. Include the [setup instructions](JUDGES.md) with the entry.
 - Record actual Jira, Confluence and verified agent interactions using the [script](DEMO_SCRIPT.md). Keep the public YouTube video under five minutes.
 - Confirm the project, category, optional bonus evidence, team information, rights and required fields against the [official rules](https://codegeist2026.devpost.com/rules). Submit through [Devpost](https://codegeist2026.devpost.com/) before the deadline. Maintain installation access through judging.

@@ -1,10 +1,12 @@
 # Test DecisionGuard on your site
 
-Use the production installation link supplied in the Devpost entry. Open the [standalone guide](demo/Judge-guide.html) locally for one-click copying of the page table and four issue descriptions, or use the [printable version](demo/Judge-guide.pdf). The examples use fictional data.
+**Can you spot the ticket a tighter limit would break?** Start with a 30-day Confluence decision and four fictional Jira tickets. Preview 14 days, then publish the change to check the prediction. The first four steps of the [walkthrough](#walkthrough) require no Jira comments.
+
+Use the installation link supplied with the Devpost entry. To copy all five tables, open the [interactive guide file](demo/Judge-guide.html) on GitHub, select **Download raw file** and open the downloaded file in your browser. You can also use the [two-page PDF](demo/Judge-guide.pdf) or the tables below.
 
 ## Prepare a test area
 
-1. A site admin opens the installation link, chooses a Jira Cloud site with Confluence, reviews the requested permissions and installs DecisionGuard. Choose both products. If prompted separately, install into Jira first and connect Confluence on that same site.
+1. A site admin opens the installation link from Devpost, checks the app name **DecisionGuard**, selects a test site and reviews the permissions. Install for **Jira and Confluence on the same site**. If prompted separately, install into Jira first and connect Confluence. A fresh installation starts empty. No external model key or developer account is needed.
 2. Use an editable Jira software project and an editable Confluence space for this fictional example. Your test user needs access to both products, permission to browse and edit the test issues, add comments and read the page. Authorize the app when prompted. Rovo needs to be enabled for the agent step.
 3. Open **DecisionGuard** from the Jira project navigation. If hidden, look under Apps or More. Open **Setup guide** for copyable native tables. You can also select and copy the rendered tables below. If an editor pastes plain text, create a native table with the same cells. Avoid code blocks and Markdown pipes in product records.
 
@@ -50,16 +52,17 @@ Create the following Jira issues. In each description use a real **Heading 2** n
 2. Click **Scan issues**. Expect one conflict, one within limit, one needs review and one no match. Only two comparisons completed. Select each row and expand **Source rows**. The backup has a different subject. A 30-day plan meets the limit.
 3. Select the first issue. Compare the 90-day Jira fact with the 30-day maximum. Follow both source links. Open the DecisionGuard panel from the issue to verify the single-issue view.
 4. Select **Preview limit change** and enter 14 days. The 30-day ticket becomes a new projected conflict. Two tickets remain excluded. Close the preview and confirm that the approved maximum is unchanged. Where enabled, choose **Explain with Rovo**. Ask DecisionGuard Analyst “Which issues linked to this decision would newly conflict at 14 days?” Include the first key. Verify the projected issue, coverage, citations and tool activity. The agent never posts.
-5. **Test stale evidence.** Open **Review correction**. In another tab change the Confluence maximum to 14, then publish. Confirm the previous draft. Expect a rescan request and no new comment. Rescan and inspect the changed maximum. Restore 30 and rescan.
+5. **Test stale evidence on fictional data.** Select the 90-day issue and open **Review correction**. In another tab change the Confluence maximum to 14, then publish. If the test project permits comments, confirm the previous draft. Expect a rescan request and no new comment. Otherwise close the draft. Rescan and leave the approved limit at 14. Both export plans now conflict, as predicted.
 6. **Test a harmless edit.** Add a paragraph outside the table, publish and rescan. The version changes. The same contradiction remains without a new rule change.
 7. **Review and act.** On the first fictional issue review the full text and audience. Select **Post comment** only if this test project may receive the comment. Open the returned link and check its author. The issue facts are unchanged. Rescanning still reports the conflict.
-8. Edit the first Jira fact to 30 days yourself. Save, return to DecisionGuard and rescan. Expect **Resolved on rescan**. The incomplete and unrelated records remain unchecked.
+8. Change the first Jira planned value from 90 to **14 days**. Save, return to DecisionGuard and rescan. Expect **Resolved on rescan** for that issue. The 30-day plan still conflicts. The incomplete and unrelated records remain unchecked.
 9. **Test access.** In a controlled test space, have an authorized admin restrict the fictional page from a second test user. Scan as that user. Expect **Source unavailable** without cached page text. Restore access and retry.
 
-Optional variation · use 720 hours to test boundary conversion. The setup guide also has a storage-region example. Change the allowed list and rescan to check that the result follows the source.
+**Reset the example** by restoring the approved maximum to 30 days and the first Jira plan to 90 days, then rescanning. To test unit conversion at the restored boundary, try 720 hours. The setup guide also has a storage-region example.
 
 ## Troubleshooting
 
+- Installation unavailable — sign in as a site admin and check that the same site has Jira and Confluence. If access is restricted to the developer's organization, ask the app owner to check external sharing.
 - No decisions found — publish the current page and verify the native header row, exact field order and full page ID. On Jira, the section name must be an actual heading.
 - Source unavailable — check that both products are connected on the same site and the current user may read each source. A 429 response means to wait and retry.
 - Comment delivery uncertain — choose **Check delivery** and inspect the issue activity for the review ID. Avoid manual duplicate posts.
