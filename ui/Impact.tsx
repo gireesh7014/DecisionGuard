@@ -31,7 +31,7 @@ export function Impact({board, item, close, inspect, rovo}: {
   return <Dialog title="Preview a limit change" close={close} busy={busy}>
     <div className="impact-scope"><GitCompareArrows/><div>
       <strong>{item.decisionId} · {item.pageTitle}</strong>
-      <small>Confluence v{item.version} · Approved maximum {current}</small>
+      <small>Confluence v{item.version} · Approved maximum {current} · Read-only preview</small>
     </div></div>
     <div className="row proposed">
       <label>Proposed maximum<input disabled={busy} autoFocus inputMode="decimal" value={value} maxLength={13}

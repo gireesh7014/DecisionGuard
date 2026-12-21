@@ -24,6 +24,8 @@ The app uses Atlassian services for these features. It has no separate developer
 
 DecisionGuard checks source access when retrieving evidence. If you use the optional DecisionGuard Analyst, Atlassian Rovo processes your prompts and the results returned by the app, which can include issue keys, excerpts, proposed changes and source links. The agent cannot post comments.
 
+When you open Analyst from a limit preview, the prompt includes a short comparison reference. The app logs the completed action name and comparison state in Forge for troubleshooting. This log message omits prompts, page and issue identifiers, source content and account details.
+
 **Review the Jira audience before posting.** When you confirm a comment, the app posts it to Jira as you. Anyone who can view that comment may see details copied from Confluence, even if they cannot open the original page. Leave out information that the Jira audience should not see.
 
 ## How long records stay

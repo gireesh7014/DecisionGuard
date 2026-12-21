@@ -1,5 +1,5 @@
 import { invoke, router, rovo, view } from '@forge/bridge'
-import { changePrompt } from './proposal'
+import { changePrompt, evidencePrompt } from './proposal'
 import type { Client, Output } from '../src/model'
 
 export const client: Client = {
@@ -23,7 +23,7 @@ export const client: Client = {
     if (!await rovo.isEnabled()) throw new Error('Rovo is unavailable on this site.')
     await rovo.open({
       type: 'forge', agentName: 'DecisionGuard Analyst', agentKey: 'decisionguard-analyst',
-      prompt: `Use get-decision-evidence for ${key}. Explain the checked scope with both source links. If a conflict is verified, use preview-correction and suggest the next step.`,
+      prompt: evidencePrompt(key),
     })
   },
 }

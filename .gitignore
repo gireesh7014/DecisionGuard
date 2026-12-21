@@ -9,3 +9,5 @@ preview/
 security-audit-artifacts/
 *.log
 .DS_Store
+.docx
+/Conversation.docx

@@ -1,5 +1,5 @@
 import { hours } from '../src/compare'
-import { projectionReference, type Projection } from '../src/impact'
+import { previewId, projectionReference, type Projection } from '../src/impact'
 import { issueKey } from '../src/validation'
 
 export async function changePrompt(key: string, maximum: string, unit: string, displayed: Projection) {
@@ -7,12 +7,11 @@ export async function changePrompt(key: string, maximum: string, unit: string, d
   if (!['hours', 'days'].includes(unit) || hours(value, unit) === undefined || displayed.proposed !== value + ' ' + unit) {
     throw new Error('Check the proposal before opening Rovo.')
   }
-  const input = { issueKey: issueKey(key), maximum: value, unit, scanReference: await projectionReference(displayed) }
-  return [
-    'Call preview-limit-change using exactly these inputs ' + JSON.stringify(input) + '.',
-    'Explain the hypothetical, read-only result. Separate newly conflicting issues from continuing conflicts.',
-    'Report checked and excluded counts. Cite the Confluence decision and Jira issues from the fresh tool result.',
-    'If displayedScan changed, explain that evidence or scope changed and ask me to rescan.',
-    'If the tool cannot verify the proposal, report that instead of guessing.',
-  ].join(' ')
+  const anchor = issueKey(key)
+  const id = previewId(await projectionReference(displayed))
+  return `If the limit for ${anchor} changed to ${value} ${unit}, which linked issues would become conflicts and which already exceed it? Check the latest Jira and Confluence evidence against preview ${id}.`
+}
+
+export function evidencePrompt(key: string) {
+  return `Does ${issueKey(key)} match the approved decision? Show the Jira and Confluence evidence. If there’s a conflict, draft a correction for me to review.`
 }

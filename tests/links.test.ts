@@ -55,7 +55,8 @@ test('invalid and over-cap legacy values, invalid entities and failed reads neve
 
 test('concurrent initialization and concurrent edits each have one winner, stale boards never replay a list', async () => {
   for (const version of [0, 7]) {
-    const { remove, entities, records, guard, store } = setup()
+    const { remove, entities, records, guard, store, products, project } = setup()
+    const bob = new Guard(products, store, 'bob', project)
     if (version) entities.set(key, { version, links: records.get(key) as Link[] })
     const read = store.readProject
     let unblock!: () => void
@@ -67,7 +68,8 @@ test('concurrent initialization and concurrent edits each have one winner, stale
       await ready
       return snapshot
     }
-    const results = await Promise.all([remove('101', version), remove('102', version)])
+    const results = await Promise.all([remove('101', version),
+      bob.run({ op: 'unlink', issueId: '102', linkVersion: version }) as Promise<Board>])
     assert.equal(results.filter(b => b.linkNotice).length, 1)
     const current = await guard.scan(false)
     assert.equal(current.linkVersion, version ? 8 : 2)
@@ -79,6 +81,24 @@ test('concurrent initialization and concurrent edits each have one winner, stale
     const next = await remove(remaining.issueId, current.linkVersion)
     assert.deepEqual(next.items.map(i => i.issueId), ['103','104'])
   }
+})
+
+test('a restricted teammate cannot read cached evidence or overwrite a concurrent edit', async () => {
+  const { guard, products, store, project, entities, remove, records } = setup()
+  const board = await guard.scan(true)
+  const restricted = new Guard({ ...products,
+    async page() { throw new Error('Access denied') },
+    async permission() { return false },
+  }, store, 'bob', project)
+  const before = structuredClone(records)
+  const [visible, updated] = await Promise.all([restricted.scan(false), remove('101', board.linkVersion)])
+  assert.equal(visible.checked, 0)
+  assert.doesNotMatch(JSON.stringify(visible), /DATA-04|customer_export|Customer data retention|pageId=204/)
+  assert.equal(updated.total, 3)
+  const committed = structuredClone(entities)
+  await assert.rejects(restricted.run({ op: 'unlink', issueId: '102', linkVersion: updated.linkVersion }), /Edit Issues/)
+  assert.deepEqual(entities, committed)
+  assert.deepEqual(records.get(key), before.get(key))
 })
 
 test('lost transaction responses trigger a fresh read without automatic retry', async () => {

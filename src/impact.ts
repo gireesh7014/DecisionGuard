@@ -36,3 +36,8 @@ export function projectionReference(result: Projection) {
   return hash([result.pageUrl, result.version, result.decisionId, result.current, result.excluded,
     result.comparisons.map(row => [row.key, row.planned, row.effect]).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)])
 }
+
+// A short comparison label for chat, never an authorization or write token.
+export function previewId(reference: string) {
+  return reference.slice(0, 20)
+}

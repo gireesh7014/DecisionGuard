@@ -24,28 +24,28 @@ export function Dialog({ title, close, children, busy = false }: { title: string
     </section>
   </dialog>
 }
-function Template({ name, rows }: { name: string; rows: string[][] }) {
-  const ref = useRef<HTMLTableElement>(null)
+function Template({ name, rows, jira = false }: { name: string; rows: string[][]; jira?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
   const [copied, set] = useState('')
   async function copy() {
     try {
-      const text = rows.map(r => r.join('\t')).join('\n')
+      const text = (jira ? 'Implementation facts\n' : '') + rows.map(r => r.join('\t')).join('\n')
       await navigator.clipboard.write([new ClipboardItem({
         'text/plain': new Blob([text], { type: 'text/plain' }),
-        'text/html': new Blob([ref.current!.outerHTML], { type: 'text/html' }),
+        'text/html': new Blob([ref.current!.innerHTML], { type: 'text/html' }),
       })])
       set('Copied')
     } catch {
       const range = document.createRange()
-      range.selectNode(ref.current!)
+      range.selectNodeContents(ref.current!)
       window.getSelection()?.removeAllRanges()
       window.getSelection()?.addRange(range)
       set('Press Ctrl/Cmd+C')
     }
   }
   return <div className="template">
-    <div className="between"><strong>{name}</strong><button className="text" onClick={copy}>{copied === 'Copied' ? <Check/> : <Copy/>}{copied || 'Copy table'}</button></div>
-    <div className="scroll"><table ref={ref}><thead><tr>{rows[0].map(v => <th key={v}>{v}</th>)}</tr></thead>
+    <div className="between"><strong>{name}</strong><button className="text" onClick={copy}>{copied === 'Copied' ? <Check/> : <Copy/>}<span aria-live="polite">{copied || (jira ? 'Copy heading and table' : 'Copy table')}</span></button></div>
+    <div className="scroll" ref={ref}>{jira && <h2>Implementation facts</h2>}<table><thead><tr>{rows[0].map(v => <th key={v}>{v}</th>)}</tr></thead>
       <tbody>{rows.slice(1).map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{v}</td>)}</tr>)}</tbody></table></div>
   </div>
 }
@@ -66,19 +66,32 @@ export function SetupStatus({ board, rovo }: { board?: Board; rovo?: boolean }) 
 }
 
 export function Guide({ board, rovo }: { board?: Board; rovo?: boolean }) {
+  const [example, choose] = useState('conflict')
+  const examples = [
+    ['conflict', 'Conflict · 90 days', sampleFact()],
+    ['pass', 'Matches rule · 30 days', sampleFact('30')],
+    ['review', 'Needs review · missing duration', sampleFact('')],
+    ['unrelated', 'No match · database backup', sampleFact('90', 'database_backup')],
+  ] as const
+  const fact = examples.find(([id]) => id === example)![2]
   return <>
     <SetupStatus board={board} rovo={rovo}/>
-    <p>Connect Jira and Confluence on the same site. Choose a project and a space you can edit. Use native tables with one row per decision ID. The examples below are fictional.</p>
+    <p>Use Jira and Confluence on the same site. Paste these fictional examples as editable tables, with one row per decision ID.</p>
     <Template name="1. Publish in Confluence" rows={[RULE, sampleRule]} />
     <p>Use approved numeric maximums (≤ written as <code>&lt;=</code>) in hours or days. One day equals 24 hours.</p>
     <details><summary>Allowed storage regions</summary>
       <Template name="Confluence" rows={[RULE, ['DATA-05', 'approved', 'customer_export', 'storage_region', 'in', 'eu-west-1,eu-north-1', 'region']]} />
-      <Template name="Jira" rows={[FACT, ['DATA-05', 'customer_export', 'storage_region', 'us-east-1', 'region']]} />
+      <Template name="Jira" jira rows={[FACT, ['DATA-05', 'customer_export', 'storage_region', 'us-east-1', 'region']]} />
     </details>
-    <Template name="2. Add to the Jira description" rows={[FACT, sampleFact()]} />
-    <p>Put the table under a heading named <strong>Implementation facts</strong>. Keep the exact field order. Use a single identifier for each subject and attribute.</p>
+    <label>2. Choose a Jira example
+      <select value={example} onChange={event => choose(event.target.value)}>
+        {examples.map(([id, label]) => <option value={id} key={id}>{label}</option>)}
+      </select>
+    </label>
+    <Template key={example} name="Jira description" jira rows={[FACT, fact]} />
+    <p>Paste into the description of a new issue. Keep the <strong>Implementation facts</strong> heading and field order. To try all four outcomes, create a separate issue for each example.</p>
     <h3>3. Link and scan</h3>
-    <p>Select <strong>Link issue</strong>, enter the issue key and page URL, then choose the decision ID. Each project supports four linked issues, one decision per issue. Editing links requires Edit Issues permission.</p>
+    <p>On the project page, select <strong>Link issue</strong>. Enter up to four issue keys separated by commas and the published page URL. Select <strong>Find decisions</strong>, choose DATA-04 for these examples, then <strong>Save and scan</strong>. You need Edit Issues permission. Each issue can have one decision.</p>
     {client.demo && <p className="notice">Local preview uses EXP-101 through EXP-104 and page ID 204. Changes reset on reload.</p>}
   </>
 }

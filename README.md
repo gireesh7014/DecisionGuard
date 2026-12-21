@@ -275,7 +275,7 @@ Skip this section for the local preview or an installation via the judge link. D
 
 ## Project status and support
 
-DecisionGuard is a **Codegeist 2026 evaluation build** for software teams. The updated preview and versioned links are in **development 2.3.0**. The judge link still serves **production 2.0.0**. See the [release evidence and deployment history](OPEN_ISSUES.md). Independent installation and the complete live user journey remain unverified. The linked video is a local rehearsal.
+DecisionGuard is a **Codegeist 2026 evaluation build** for software teams. **Development 2.4.0** adds conversational Rovo prompts and four copyable Jira examples. The judge link still serves **production 2.0.0**. See the [release evidence and deployment history](OPEN_ISSUES.md) for the observed demo results and outstanding independent installation check. The linked video is a local rehearsal.
 
 - **Evaluation** · [Judge guide](JUDGES.md) · [Release review](RELEASE_REVIEW.md) · [Open checks and limitations](OPEN_ISSUES.md)
 - **Submission** · [Maintainer checklist](START_HERE.md) · [Recording script](DEMO_SCRIPT.md) · [Devpost draft](DEVPOST.md)

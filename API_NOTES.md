@@ -1,6 +1,8 @@
 # Platform and evidence contract
 
-Updated 20 December 2026. Authenticated lint, development deployment and installation across Jira and Confluence passed. API behavior was exercised with simulated responses. A live user session is still needed for the [open checks](OPEN_ISSUES.md).
+Updated 21 December 2026. The [verification log](OPEN_ISSUES.md) separates observed development behavior, automated checks and pending release work.
+
+The chat prompt now includes a 20-character preview ID derived from the comparison fingerprint. Older prompts can still supply the full 64-character reference. The ID is a change indicator only. The service rereads the sources with the current user's access. A missing ID yields `unknown`. An inconsistent ID yields `changed`. An action completion log reports only the action name and comparison state. An action can complete with unchecked findings, so also verify the visible citations and counts.
 
 ## Forge
 

@@ -1,12 +1,20 @@
 # DecisionGuard
 
-**Tagline** · See which Jira tickets a decision will break before you publish it. Verify the fix before you ship.
+**Tagline** · Preview which Jira plans a Confluence decision would change, then verify the fix before release.
 
 **Category** · Apps for Software Teams
 
-**Target bonus** · Best Agents, pending a recorded live action.
+**Target bonus** · Best Agents. Development 2.4.0 logged a successful live preview action. Include that workflow in the public recording.
 
-**Submission status** · Draft. The production installation link has been generated for Jira and Confluence. The description below targets development 2.3.0. Verify the new workflow on the demo site, release it to production with approval, test an independent installation and record a public YouTube demo before submission. The project description runs from Inspiration through Scope and impact.
+**Submission status** · Draft. Use the sections from Inspiration through Scope and impact after checking the production version. The team still needs to verify judge access and supply the public video.
+
+**Forge app ID** · `244620ce-cc71-4dd1-96d9-da7642d476be`
+
+**Category fit** · Engineering leads and developers use DecisionGuard during release review to check Jira implementation plans against decisions their team has approved in Confluence.
+
+**Built with** · Atlassian Forge, Jira, Confluence, Rovo, Custom UI, React, TypeScript, Node.js, Forge KVS and Custom Entity Store.
+
+**AI tools disclosure for team review** · We used OpenAI Codex and ChatGPT for development, test coverage, troubleshooting and submission preparation. DecisionGuard uses Atlassian Rovo for optional explanations. The comparison engine applies explicit rules in TypeScript. Confirm the full tool list and project start date with all contributors before entering them.
 
 ## Judge access
 
@@ -36,7 +44,9 @@ The difficult case is a moving target. A page version can change because someone
 
 ## Scope and impact
 
-The initial audience is an engineering lead checking up to four high-risk tickets before release. In the fictional walkthrough, one contradiction warrants a correction, one check passes, and two issues remain unchecked. The reviewer can see the limits of the result. A future pilot could measure the time to verify a changed rule and the number of stale implementation facts caught before release.
+In our Jira and Confluence development site we tested four fictional tickets. Two had comparable facts. The preview predicted that tightening the limit from 30 to 14 days would raise conflicts from one to two. We published the change and the next scan found exactly those two conflicts. DecisionGuard blocked the old correction draft. After we updated the 90-day Jira fact to 14 days, the rescan verified that correction and kept the other conflict open.
+
+This measures agreement between the documented plan and the approved rule. A release owner still needs to verify the running system. A future pilot could measure time spent reviewing a rule change and the number of outdated plans caught before release.
 
 ## Optional Best Agents write-up
 

@@ -3,7 +3,7 @@ import { Guard } from './service'
 import { atlassian, getProject, storage } from './forge'
 import { labels, message, UserError, type RequestData } from './model'
 import { issueKey, numeric } from './validation'
-import { projectLimit, projectionReference } from './impact'
+import { previewId, projectLimit, projectionReference } from './impact'
 
 const resolver = new Resolver()
 resolver.define<RequestData>('decisionGuard', async ({ context, payload }) => {
@@ -22,6 +22,10 @@ export const handler = resolver.getDefinitions()
 
 type Inputs = { issueKey?: string; context?: { issueKey?: string }; maximum?: string; unit?: string; scanReference?: string }
 type Invocation = { accountId?: string; principal?: { accountId?: string } }
+const actionNames = {
+  project: 'assess-linked-issues', issue: 'get-decision-evidence',
+  draft: 'preview-correction', impact: 'preview-limit-change',
+} as const
 async function action(kind: 'project' | 'issue' | 'draft' | 'impact', input: Inputs, context: Invocation) {
     try {
       const actor = context.principal?.accountId ?? context.accountId
@@ -33,10 +37,13 @@ async function action(kind: 'project' | 'issue' | 'draft' | 'impact', input: Inp
       const item = board.items.find(i => i.issueId === anchor.id)
       if (kind === 'impact' && !item) throw new UserError('Choose a linked Jira issue with an approved duration rule.')
       const projection = kind === 'impact' ? projectLimit(board, item!, input.maximum ?? '', input.unit ?? '') : undefined
-      const comparison = !projection || !input.scanReference ? 'unknown' :
-        input.scanReference === await projectionReference(projection) ? 'same' : 'changed'
+      const reference = projection && input.scanReference ? await projectionReference(projection) : undefined
+      const comparison = !reference ? 'unknown' :
+        input.scanReference === reference || input.scanReference === previewId(reference) ? 'same' : 'changed'
       const draft = kind === 'draft' && item?.status === 'conflict'
         ? (await guard.draft(anchor.id, item.fingerprint)).text : undefined
+      // Static labels only. Keep source content, user input and identifiers out of logs.
+      console.info('DecisionGuard Rovo action completed', actionNames[kind], comparison)
       return {
         project: board.project.key, checked: projection?.checked ?? board.checked, unchecked: projection?.excluded ?? board.unchecked,
         truncated: board.truncated, totalLinked: board.total, scanned: board.scanned,

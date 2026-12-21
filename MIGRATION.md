@@ -1,6 +1,6 @@
 # Project link storage cutover
 
-Use this procedure on an existing installation before rolling out the versioned link store. The registered DecisionGuard app and its signed installation link remain unchanged. A fresh installation has no legacy writer to drain. Development has completed the pause and enable deployments. Resume there at step 5 to exercise the first real transaction. Start from step 1 for any other existing environment. Record observations in [the release log](OPEN_ISSUES.md).
+Use this procedure on an existing installation before rolling out the versioned link store. The registered DecisionGuard app and its signed installation link remain unchanged. A fresh installation has no legacy writer to drain. Development has completed the pause and enable deployments and logged a hosted transaction. Resume there at step 6 in an isolated test project. Start from step 1 for any environment with active legacy installations. Record observations in [the release log](OPEN_ISSUES.md).
 
 ## What changes
 

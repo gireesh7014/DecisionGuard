@@ -33,6 +33,32 @@ async function main() {
       await p.locator('.issue').first().click()
       await click('Setup guide')
       assert.equal(await p.locator('table:visible').count(), 2)
+      // Inspect the actual ClipboardItem without overwriting the user's clipboard.
+      await p.evaluate(() => {
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+          async write([item]: ClipboardItem[]) {
+            document.body.dataset.html = await (await item.getType('text/html')).text()
+            document.body.dataset.plain = await (await item.getType('text/plain')).text()
+          },
+        } })
+      })
+      const example = p.getByLabel('2. Choose a Jira example')
+      for (const [id, subject, value] of [['conflict','customer_export','90'], ['pass','customer_export','30'],
+        ['review','customer_export',''], ['unrelated','database_backup','90']]) {
+        await example.selectOption(id)
+        await click('Copy heading and table')
+        await see('Copied')
+        const {html, plain} = await p.evaluate(() => ({ ...document.body.dataset }))
+        assert.match(html!, /^<h2>Implementation facts<\/h2><table>/)
+        assert.equal(plain, 'Implementation facts\ndecisionId\tsubject\tattribute\tplannedValue\tunit\n' +
+          `DATA-04\t${subject}\tretention\t${value}\tdays`)
+      }
+      await example.selectOption('conflict')
+      await p.screenshot({ path: '.artifacts/setup.png', fullPage: true })
+      await p.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+      await click('Copy heading and table')
+      await see('Press Ctrl/Cmd+C')
+      assert.match(await p.evaluate(() => window.getSelection()?.toString() ?? ''), /Implementation facts[\s\S]+DATA-04/)
       await p.keyboard.press('Escape')
       await click('Link issue')
       await p.getByLabel('Issue key').fill('EXP-101, EXP-102, EXP-103, EXP-104')

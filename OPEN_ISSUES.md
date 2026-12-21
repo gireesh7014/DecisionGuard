@@ -1,4 +1,22 @@
-# Verification log · 20 December 2026
+# Verification log · 21 December 2026
+
+## Development 2.4.0 and release evidence
+
+Candidate based on `66d8db8`. Times below are UTC. The live workflow observations come from the evaluator's screenshots and report on 2.3.0 before the prompt and guide update. The Forge CLI checks were run separately.
+
+| Status | Source | Observation |
+| --- | --- | --- |
+| Passed | Evaluator, Jira and Confluence development | Four native-table examples linked to DATA-04. The 30-day maximum found one 90-day conflict and one 30-day match. One ticket needed review and the backup was unrelated. Two checks completed. |
+| Passed | Forge development log, 15:28:30 | A project-links transaction committed at version 2. The log contains no project identity. This establishes a hosted write, without proving a race between editors. |
+| Observed | Evaluator, Rovo sidebar | The 14-day preview and response showed one conflict becoming two and cited the newly affected Jira issue and Confluence decision. A separate explanation identified the 60-day gap. The original screenshots do not prove the exact action invocation. |
+| Passed | Evaluator, published v2 and Jira activity | The user reported the obsolete draft was blocked. The scan showed two conflicts. One visible reviewed comment cited 90 versus 14 days. Updating that Jira fact to 14 produced Resolved on rescan while the 30-day plan remained in conflict. |
+| Passed | Local Windows, Node 24.24.0 | Type checking, 35 tests, production build, headless Edge journey and development lint passed. Two simulated users shared a store during concurrent edits. A restricted simulated teammate could neither read cached decision evidence nor change links. Browser checks included rich clipboard data for all four examples and the manual fallback. |
+| Passed | Forge CLI, development | After a timeout during validation, the retry passed full validation and deployed 2.4.0 at 18:19:49. Both Jira and Confluence remain connected on major 2, up to date. The project-links default index is ACTIVE. |
+| Blocked | Production access | Both production lint attempts returned Permission denied when requesting the manifest upload URL. Production had no installations. No production deployment or site upgrade was performed. |
+| Passed | Forge logs and evaluator, development 2.4.0 | The evaluator reported a response after opening the 7-day EXP-2 preview. At 18:21:57.772 the evidence function completed get-decision-evidence. At 18:21:58.342 the impact function completed preview-limit-change with comparison state **same**. The action verified the displayed comparison against its fresh read. Logs omit proposal values, links and answer text, so check these on screen when recording. |
+| Pending | Independent tester | Check two real users, restricted access, a fresh installation via Sharing, the public video and submission. See [the handoff](START_HERE.md). |
+
+## Prior verification · 20 December 2026
 
 **Development build 2.3.0** · The deployed code is [0936d24](https://github.com/gireesh7014/DecisionGuard/commit/0936d24e8b4c797a50b7fb5fd04516245e020c39), based on the review baseline `ebd92c1aa95e6140cd0db81cd5b74ece52cffad3` and the intervening commit `ee93c2e`. Production still serves the earlier 2.0.0 build. This log distinguishes local checks, Forge deployment and evidence from an installed session.
 
@@ -45,10 +63,10 @@ The generated installation URL matched the app ID and both products. A signed-ou
 
 ## Required for a live submission
 
-Complete the [live cutover checks](MIGRATION.md#development-deployment) in development before requesting production authorization. For each live run record the date, revision, actor role, environment, deployment version, installation major version and connected products. Include the exact scenario, observed result and a private reference to redacted evidence. Distinguish Passed, Failed, Blocked and Not run.
+Complete outstanding [live cutover checks](MIGRATION.md#development-deployment) in an isolated project. For each live run record the date, revision, actor role, environment, deployment version, installation major version and connected products. Include the exact scenario, observed result and a private reference to redacted evidence.
 
-1. Open the existing demo site as the signed-in user. Verify the Jira project page, issue panel, user consent, native editor tables, actual page version reads and all four outcomes. See the [live walkthrough](JUDGES.md#prepare-a-test-area).
-2. Use fictional records to verify stale drafts, the Jira comment ID and URL, access revocation, and correction on rescan. Test the KVS conditional write under concurrent confirmations.
+1. Verify the issue panel and consent flow with a second user. See the [live walkthrough](JUDGES.md#prepare-a-test-area).
+2. Use isolated fictional records to verify access revocation and the conditional write under concurrent confirmations.
 3. Demonstrate **DecisionGuard Analyst** using real action calls and real citations. Until then, leave the Best Agents claim out of the submission. Verify the portal and consent flow on a second user.
 4. Check **Sharing** in [DecisionGuard Distribution](https://developer.atlassian.com/console/myapps/244620ce-cc71-4dd1-96d9-da7642d476be/manage/distribution). Have an authorized external admin install from the existing link on a fresh Jira and Confluence test site and follow the [walkthrough](JUDGES.md). Leave access active for the judges.
 5. Record the real flow, publish a public YouTube demo under five minutes and submit the required fields and working links on Devpost. See [the submission checklist](DEVPOST.md).
@@ -56,7 +74,7 @@ Complete the [live cutover checks](MIGRATION.md#development-deployment) in devel
 ## Operational limits
 
 - The four-issue cap remains in place until real invocation times are measured. The app uses two simultaneous issue reads and deduplicates page reads within a scan.
-- One linked decision per issue. No automatic requirement discovery, scheduled scans or inferred approvals. The installed app uses Confluence as its decision source. Live page access under a signed-in user's permissions still needs verification.
+- One linked decision per issue. No automatic requirement discovery, scheduled scans or inferred approvals. The installed app uses Confluence as its decision source. A second user's restricted view still needs verification.
 - Freshness is established on a read, preview or confirmation. An open screen can age. The final read and Jira write cannot be made atomic across products.
 - Unknown comment outcomes block automatic resubmission. The latest 100 visible comments are checked. An unresolved receipt requires human inspection. No automatic deletion of old scan and receipt keys on unlink.
 - Use fictional material for the public demo. The app retains account IDs in posting records and can retain source excerpts. The [privacy policy](PRIVACY.md) describes this behavior. Personal data reporting and erasure handling remain open work under [Atlassian's privacy guidance](https://developer.atlassian.com/platform/forge/user-privacy-guidelines/).

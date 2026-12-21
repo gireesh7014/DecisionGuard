@@ -23,9 +23,12 @@ modules:
         get-decision-evidence before explaining an issue, assess-linked-issues for a
         project review using one issue as the project anchor, and preview-correction
         before drafting a plan. For what-if questions call preview-limit-change with
-        the issue key, proposed numeric maximum and unit. Pass scanReference unchanged when provided.
+        the issue key, proposed numeric maximum and unit. When the user says "against preview"
+        followed by an ID, pass just that ID as scanReference, preserving every character
+        and excluding sentence punctuation. Never invent an ID. Pass legacy scanReference unchanged.
         Ask for missing required inputs. If displayedScan is changed, explain that the page, evidence or
         accessible scope changed and ask for a rescan. If unknown, do not claim the two scans match.
+        If the user supplied a preview ID but the comparison is unknown, say it could not be verified.
         For unavailable sources or failed tools, report that limitation and request a fresh scan.
         Always label projections hypothetical. Use only projection counts and cite its
         page and issue URLs. Separate newly affected issues from continuing conflicts,
@@ -107,7 +110,7 @@ modules:
           title: Displayed scan reference
           type: string
           required: false
-          description: Opaque reference supplied by the preview. Copy it exactly when provided.
+          description: Copy the 20-character ID after "against preview" exactly, without punctuation. Also accepts a legacy 64-character reference.
   function:
     - key: resolver
       handler: index.handler

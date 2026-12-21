@@ -1,6 +1,16 @@
-# DecisionGuard release review · 20 December 2026
+# DecisionGuard release review · 21 December 2026
 
-**Readiness** · The revised code passed local tests and Forge lint. Development runs 2.3.0. Production remains at 2.0.0. Review the [verification log](OPEN_ISSUES.md) and [migration procedure](MIGRATION.md) before release. External installation, native editor behavior, a hosted conditional transaction, live agent evidence and recording remain open.
+**Readiness** · Development 2.4.0 is deployed. Production remains at 2.0.0. The [verification log](OPEN_ISSUES.md) separates the earlier live flow from the latest tests and deployment. Follow the [release handoff](START_HERE.md).
+
+| Priority | Source | Finding | Action |
+| --- | --- | --- | --- |
+| Critical | Production lint and installation list | The account cannot upload a production manifest for validation. No production installations were listed. | A Deployer or Admin should validate this source and deploy after the remaining live checks. |
+| Critical | Distribution | Independent installation and the public demo are unverified. | Check the existing Sharing link on a second site. Record the installed app. |
+| Verified | Agent and resolver | Development 2.4.0 logged get-decision-evidence and preview-limit-change. The preview comparison returned same. | Show the response and citations in the video. |
+| High | Storage and permissions | Two simulated users passed. A real second user has yet to exercise restricted reads and stale edits. | Use an isolated project with two authorized testers. |
+| Fixed | Custom UI and browser tests | JSON was visible in chat and the copied Jira template omitted a required heading. | Natural questions now retain a short comparison ID. All four Jira examples copy as heading plus table. |
+
+The candidate keeps the existing Forge identity, runtime, scopes and storage schema from development 2.3.0. The production schema transition is covered in [MIGRATION.md](MIGRATION.md).
 
 ## Candidate changes
 
