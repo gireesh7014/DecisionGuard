@@ -39,7 +39,7 @@ Record the deployed app on a test site. Prepare the [four fictional records](JUD
 
 ## 1:35–2:15 · Predict the change with DecisionGuard Analyst
 
-**Show** Select the first ticket and open **Preview limit change**. Enter 14 days. Hold on the newly affected key. Choose **Explain this proposed change with Rovo** in the dialog. Show the real **preview-limit-change** invocation, source links and the answer. Close the preview.
+**Show** Select the first ticket and open **Preview limit change**. Enter 14 days. Hold on the newly affected key. Choose **Explain this proposed change with Rovo** in the dialog. Show the real **preview-limit-change** invocation, source links and the answer. Choose **Save forecast**.
 
 **Say** “The team is considering two weeks. Our 30-day ticket would become a second conflict. I can ask Analyst to check that proposal against the latest sources. Here are the two tickets it compared, the one new conflict and the two exclusions. The approved page still says 30 days.”
 
@@ -47,7 +47,7 @@ Record the deployed app on a test site. Prepare the [four fictional records](JUD
 
 ## 2:15–3:00 · Change the decision while reviewing
 
-**Show** Review correction. Leave it open. In Confluence change the approved maximum from 30 to 14 and publish. Return to the previous preview and confirm. Show the rejection, then rescan.
+**Show** Open Review correction. Leave it open. In Confluence change the approved maximum from 30 to 14 and publish. Return to the previous draft and confirm. Show the rejection, then rescan. Pause on **Forecast verified**, with two predicted conflicts, two actual conflicts and two exclusions.
 
 **Say** “Suppose the decision changes while I’m reviewing the fix. My draft now recommends a limit that’s already obsolete. DecisionGuard rereads the two sources before sending it. The draft is blocked. Here’s the new rule and the change from 30 to 14. Even the ticket that passed a moment ago needs attention now.”
 

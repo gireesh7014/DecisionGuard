@@ -1,6 +1,16 @@
 # Platform and evidence contract
 
-Updated 21 December 2026. The [verification log](OPEN_ISSUES.md) separates observed development behavior, automated checks and pending release work.
+Updated 22 December 2026. The [verification log](OPEN_ISSUES.md) separates observed development behavior, automated checks and pending release work.
+
+## Forecast and history
+
+The project resolver supports `forecast` and `clearForecast`. A preview alone is read-only. The server checks a reference to the displayed scan, rereads all sources and recomputes the affected issues before saving. One snapshot per project and reviewer uses the existing Forge KVS scope. A new proposal replaces that reviewer's earlier proposal. The issue panel cannot change project forecasts.
+
+A recorded project scan checks link version, accessible scope, comparison identities, Jira row fingerprints, other decisions, proposed hours and the exact set of conflicting issue keys. A different set with the same count cannot verify. A page-only edit that leaves the original rule unchanged keeps the proposal pending. A separate timestamp marks the first verified scan for the saved snapshot.
+
+The `timeline` resolver rechecks current issue and page access and the selected fingerprint before returning up to 12 recorded check events. It may add the active personal forecast, its earlier verification on the same accessible scope and the latest personal correction if Jira confirms the original comment is still visible. Changes between scans and older comments are not reconstructed.
+
+## Agent preview
 
 The chat prompt now includes a 20-character preview ID derived from the comparison fingerprint. Older prompts can still supply the full 64-character reference. The ID is a change indicator only. The service rereads the sources with the current user's access. A missing ID yields `unknown`. An inconsistent ID yields `changed`. An action completion log reports only the action name and comparison state. An action can complete with unchecked findings, so also verify the visible citations and counts.
 

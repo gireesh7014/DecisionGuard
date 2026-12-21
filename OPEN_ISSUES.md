@@ -1,4 +1,14 @@
-# Verification log · 21 December 2026
+# Verification log · 22 December 2026
+
+## Development 2.5.0
+
+The application source at `d45ca1e` passed the TypeScript check, 40 automated tests, production bundle build and development lint. Forge deployed development 2.5.0. Jira and Confluence remained connected at major 2 with an active project-links index. Production lint still returned Permission denied, and production was left unchanged.
+
+The Edge test used fictional data to save and verify a 14-day forecast, reject an obsolete comment, simulate a reviewed correction, show the earlier verification in history and check revoked access. It also covered all readiness states, filters, five example comparisons, setup, dark theme fallbacks, narrow screens and Rovo menu routing with a simulated host. The example workspace has no live product writes.
+
+On 22 December the signed-in evaluator confirmed the deployed Jira project's **Setup guide → Explore sample workspace → Data residency** showed the expected us-east-1 conflict. This verifies the deployed sample experience with fictional rows.
+
+Check the new forecast and history journey with real records in an isolated test project, verify contextual Rovo responses on site and complete the independent installation checks. The earlier live Rovo results below cover version 2.4.0.
 
 ## Development 2.4.0 and release evidence
 

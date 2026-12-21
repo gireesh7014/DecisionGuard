@@ -30,7 +30,9 @@ A team reduces customer export retention to 30 days in Confluence. The Jira impl
 
 DecisionGuard brings a focused decision review into Jira. Link an issue to an approved Confluence decision, scan the project, and see the exact rule next to the planned value. A 90-day plan against a 30-day maximum shows a 60-day gap. A backup with the same duration stays outside that check. Missing values stay visible.
 
-The lead can also ask what would happen if the limit dropped to 14 days. The preview identifies a second ticket that would newly conflict. Nothing is published. When the decision does change, the team can compare the forecast to the next scan.
+The lead can also ask what would happen if the limit dropped to 14 days. The preview identifies a second ticket that would newly conflict. Nothing is published. A reviewer can save the forecast. When the new limit is published, the next scan checks whether the same tickets actually conflict. If Jira plans or access have changed, DecisionGuard explains why the comparison is inconclusive.
+
+The readiness summary separates confirmed conflicts from gaps in coverage. Decision history shows changes observed on scans, and the optional Analyst can explain a finding or summarize the linked work. A read-only sample workspace lets reviewers try five scenarios, including storage regions and equivalent durations in hours and days.
 
 DecisionGuard shows the complete Jira comment before posting. If the evidence changes during review, it blocks the draft. A human updates the Jira fact and a fresh comparison verifies the correction.
 

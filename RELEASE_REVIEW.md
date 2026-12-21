@@ -1,9 +1,10 @@
-# DecisionGuard release review · 21 December 2026
+# DecisionGuard release review · 22 December 2026
 
-**Readiness** · Development 2.4.0 is deployed. Production remains at 2.0.0. The [verification log](OPEN_ISSUES.md) separates the earlier live flow from the latest tests and deployment. Follow the [release handoff](START_HERE.md).
+**Readiness** · Development 2.5.0 is deployed. Production remains at 2.0.0. The [verification log](OPEN_ISSUES.md) separates the earlier live flow from the latest tests and deployment. Follow the [release handoff](START_HERE.md).
 
 | Priority | Source | Finding | Action |
 | --- | --- | --- | --- |
+| Pending | Forecast and history | The end-to-end browser test verified the predicted set and retained its earlier verification after a correction. | Repeat on an isolated hosted project before recording the verification flow. |
 | Critical | Production lint and installation list | The account cannot upload a production manifest for validation. No production installations were listed. | A Deployer or Admin should validate this source and deploy after the remaining live checks. |
 | Critical | Distribution | Independent installation and the public demo are unverified. | Check the existing Sharing link on a second site. Record the installed app. |
 | Verified | Agent and resolver | Development 2.4.0 logged get-decision-evidence and preview-limit-change. The preview comparison returned same. | Show the response and citations in the video. |

@@ -20,12 +20,12 @@ DecisionGuard is an Atlassian Forge app for engineering leads and reviewers. Use
 - **Save a forecast** on the project page, then rescan after publication. Verification checks which issues conflict as well as the count. A changed plan, missing access or changed scope can prevent verification.
 - **Review readiness** using the clickable counts. One confirmed conflict requires action. Any unchecked issues prevent an all-passed result. Readiness applies only to linked Jira plans.
 - **View decision history** to trace observed changes to an issue, the current personal forecast and your latest visible confirmed correction.
+- **Review** the exact correction comment before posting. DecisionGuard reads the sources again and blocks a draft if the relevant evidence changed.
+- **Verify** the correction. Edit the Jira fact yourself and rescan. A passing check can resolve the earlier conflict.
 
 ### Explore without configuring a site
 
 Open **Setup guide → Explore sample workspace**. Five read-only scenarios use the same table parser and comparison logic as live checks. Compare 720 hours with a 30-day backup limit, inspect a disallowed storage region, or review a missing duration. Choose **Set up this example** to copy the selected tables into your own test records. You control publication and linking.
-- **Review** the exact correction comment before posting. DecisionGuard reads the sources again and blocks a draft if the relevant evidence changed.
-- **Verify** the correction. Edit the Jira fact yourself and rescan. A passing check can resolve the earlier conflict.
 
 The checks use [structured tables](#create-a-decision-and-link-an-issue) and deterministic comparisons. [Rovo](#ask-decisionguard-analyst) is optional. Scans run on demand. The app does not discover links, interpret free-form requirements or inspect application code.
 
@@ -55,6 +55,8 @@ Select **EXP-101**, expand **Source rows**, then choose **Preview limit change**
 | EXP-104 · Archive database backups | 90 days | No match | Excluded |
 
 The result is **one new conflict, two compared, two excluded**. The backup has a different subject, even though its duration matches EXP-101. Only a completed comparison counts as checked.
+
+![Local verification showing two predicted and two actual conflicts after the sample decision changes](demo/forecast-verified.png)
 
 <details>
 <summary>View the limit preview and test an outdated comment</summary>
@@ -129,6 +131,8 @@ Link a separate issue to `DATA-05`. The planned region `us-east-1` falls outside
 </details>
 
 ## Ask DecisionGuard Analyst
+
+Use **Explain with Rovo** to choose a task. On a conflict, request a draft for review. Ask about the latest change, or use the project view to prioritize linked issues and summarize coverage. The issue panel keeps its menu focused on one record.
 
 In **Preview limit change**, choose **Explain this proposed change with Rovo**. Analyst requests a fresh **preview-limit-change** comparison for the selected issue, proposed maximum and unit. It reports new and continuing conflicts, coverage and citations. If the evidence differs from the displayed scan, rescan. From an issue panel, the preview covers one issue while the agent checks the linked project. The local preview disables this action.
 
@@ -282,7 +286,7 @@ Skip this section for the local preview or an installation via the judge link. D
 
 ## Project status and support
 
-DecisionGuard is a **Codegeist 2026 evaluation build** for software teams. **Development 2.4.0** adds conversational Rovo prompts and four copyable Jira examples. The judge link still serves **production 2.0.0**. See the [release evidence and deployment history](OPEN_ISSUES.md) for the observed demo results and outstanding independent installation check. The linked video is a local rehearsal.
+DecisionGuard is a **Codegeist 2026 evaluation build** for software teams. **Development 2.5.0** includes personal forecasts, decision history, readiness filters, guided setup and contextual Rovo questions. The judge link still serves **production 2.0.0**. See the [release evidence and deployment history](OPEN_ISSUES.md). The linked video is a local rehearsal.
 
 - **Evaluation** · [Judge guide](JUDGES.md) · [Release review](RELEASE_REVIEW.md) · [Open checks and limitations](OPEN_ISSUES.md)
 - **Submission** · [Maintainer checklist](START_HERE.md) · [Recording script](DEMO_SCRIPT.md) · [Devpost draft](DEVPOST.md)

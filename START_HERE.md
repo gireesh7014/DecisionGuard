@@ -1,12 +1,12 @@
 # DecisionGuard · From deployment to Devpost
 
-Development 2.4.0 is deployed and the preview action ran successfully. Production 2.0.0 predates these changes. Review the [release evidence](OPEN_ISSUES.md) and [storage cutover](MIGRATION.md). Use your own Atlassian account. Never send your API token, password or one-time codes.
+Development 2.5.0 is deployed. Production 2.0.0 predates these changes. Review the [release evidence](OPEN_ISSUES.md) and [storage cutover](MIGRATION.md). Use your own Atlassian account. Never send your API token, password or one-time codes.
 
 ## Production handoff
 
 The production manifest upload request was denied for the development contributor on 21 December. An existing **Deployer** or **Admin** can run this release. Alternatively, the app admin can open [Developer Console](https://developer.atlassian.com/console/myapps), select DecisionGuard, open **Contributors**, edit the contributor's role to **Deployer** and save. [Forge contributor roles](https://developer.atlassian.com/platform/forge/contributors/) describe the permissions.
 
-Use the 2.4.0 source from the handoff in a clean directory. Confirm `manifest.yml` has app ID `244620ce-cc71-4dd1-96d9-da7642d476be`. On Windows use Node 24.24.0, Forge CLI 16.2.0 and Edge. If the CLI or supported runtime is missing, install the local tools with `npm.cmd install --prefix .tools node@24.24.0 @forge/cli@16.2.0`. Sign in using your own Forge login if needed. Run each command separately and stop on error.
+Use the 2.5.0 source from commit `d45ca1e` in a clean directory. Confirm `manifest.yml` has app ID `244620ce-cc71-4dd1-96d9-da7642d476be`. On Windows use Node 24.24.0, Forge CLI 16.2.0 and Edge. If the CLI or supported runtime is missing, install the local tools with `npm.cmd install --prefix .tools node@24.24.0 @forge/cli@16.2.0`. Sign in using your own Forge login if needed. Run each command separately and stop on error.
 
 ```powershell
 npm.cmd ci
