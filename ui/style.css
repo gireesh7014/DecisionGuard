@@ -1,3 +1,21 @@
+/* Keep host tokens authoritative. Supply dark defaults during partial theme loading. */
+@layer decisionGuardFallback {
+  :where(:root[data-color-mode="dark"]) {
+    --ds-text: #eef2f8; --ds-text-subtle: #bbc8da; --ds-link: #abc6ff;
+    --ds-surface: #222b39; --ds-surface-sunken: #161d27; --ds-background-input: #182333;
+    --ds-border: #3b485c; --ds-border-input: #687990; --ds-border-bold: #9aaac2;
+    --ds-background-neutral: #344052; --ds-background-neutral-hovered: #36445b;
+    --ds-background-disabled: #303b4c; --ds-background-selected: #233c60;
+    --ds-border-selected: #90b6ff; --ds-border-focused: #90caff; --ds-icon-brand: #90b6ff;
+    --ds-background-danger: #492930; --ds-text-danger: #ffaba5;
+    --ds-background-warning: #42331f; --ds-text-warning: #ffd28a;
+    --ds-background-success: #163d35; --ds-text-success: #86e4bf;
+    --ds-background-discovery: #392f55; --ds-text-discovery: #dcc7ff;
+    --ds-border-discovery: #755e9a; --ds-icon-discovery: #c4a9ff;
+    --ds-background-information: #243b5a; --ds-text-information: #b2ceff;
+    --ds-icon-information: #83afff;
+  }
+}
 :root {
   font: 14px/1.48 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--ds-text, #19243d); background: var(--ds-surface-sunken, #f6f8fc);
@@ -37,7 +55,9 @@ button:disabled { opacity: .63; cursor: default }
 .preview svg { width: 15px }
 .preview span { font-weight: 400 }
 .guide, .muted { color: var(--muted) }
-.heading { margin: 32px 0 24px; flex-wrap: wrap; gap: 18px }
+.heading { margin: 22px 0 18px; flex-wrap: wrap; gap: 18px }
+.heading p.row { gap: 6px; font-size: 13px }
+.heading p svg { width: 14px }
 .heading .row { gap: 12px }
 .heading button { min-height: 41px; font-size: 14px; padding-inline: 17px }
 h1 { font-size: 30px; line-height: 1.25; letter-spacing: -1px; margin-bottom: 6px }
@@ -45,9 +65,10 @@ h2 { font-size: 18px; letter-spacing: -.45px; font-weight: 650 }
 h3 { font-size: 15px; letter-spacing: -.2px }
 p, small { color: var(--muted) }
 small { display: block; font-size: 12px }
-.stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 22px }
+.stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 18px }
 .stat, .card { background: var(--ds-surface, white); border: 1px solid var(--line); box-shadow: 0 2px 5px #1b346005, 0 1px 2px #1b346004; border-radius: 14px }
-.stat { padding: 18px 22px; gap: 16px; font-size: 13px; color: var(--muted); font-weight: 500 }
+.stat { justify-content: flex-start; text-align: left; padding: 13px 18px; gap: 14px; font-size: 13px; color: var(--muted); font-weight: 500 }
+.stat[aria-pressed=true] { border-color: var(--ds-border-selected, #6563dc); box-shadow: inset 0 0 0 1px var(--ds-border-selected, #6563dc) }
 .stat strong { display: block; font-size: 27px; color: var(--ds-text, #1c2741); line-height: 1.2; margin-top: 2px }
 .tile { justify-content: center; height: 44px; width: 44px; border-radius: 12px; flex-shrink: 0 }
 .tile svg { width: 22px; height: 22px }
@@ -57,7 +78,7 @@ small { display: block; font-size: 12px }
 .pass { --fg: var(--ds-text-success, #087d5e); --bg: var(--ds-background-success, #e3f8ef); --accent: var(--ds-icon-success, #29af87) }
 .unrelated, .unavailable { --fg: var(--ds-text-subtle, #52627c); --bg: var(--ds-background-neutral, #eff2f7); --accent: var(--ds-icon-subtle, #94a3b8) }
 .tile, .badge, .verdict { background: var(--bg); color: var(--fg) }
-.workspace { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(380px, 1fr); gap: 22px; align-items: start }
+.workspace { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(395px, 1fr); gap: 18px; align-items: start }
 .card { min-width: 0 }
 .findings { overflow: hidden }
 .list-head { padding: 17px 22px }
@@ -256,4 +277,73 @@ th { background: var(--ds-surface-sunken, #f1f4fa) }
   .coverage .between { font-size: 12px }
   .stat .tile { width: 28px; height: 28px }
   .stat { padding: 10px 8px; gap: 7px }
+}
+
+/* Release summary and drill-downs */
+.readiness, .prediction { padding: 15px 20px; margin-bottom: 14px; border-inline-start: 4px solid var(--accent) }
+.readiness { display: grid; grid-template-columns: minmax(225px, 1fr) minmax(225px, 1.05fr) minmax(158px, .85fr); gap: 20px; align-items: center }
+.readiness-title { gap: 13px }
+.readiness h2, .prediction strong.row { color: var(--fg) }
+.readiness-title small { font-weight: 600 }
+.scope { min-width: 0; font-size: 13px }
+.scope .between { flex-wrap: wrap; gap: 4px }
+.scope .segments { margin: 7px 0 0 }
+.scope .segments i { height: 7px }
+.scope-links { flex-direction: column; align-items: flex-end; gap: 2px }
+.scope-links button { min-height: 24px; padding: 1px 0 }
+.filter-note { padding: 10px 18px; border-top: 1px solid var(--line) }
+.forecast-values, .prediction .between, .start-actions, .empty .row, .sample-evidence .between { flex-wrap: wrap }
+.forecast-values { display: flex; gap: 6px 22px; margin: 8px 0; font-size: 14px }
+.prediction p { font-size: 13px }
+.forecast-help { margin-top: 16px }
+.sources { display: flow-root }
+.sources summary { min-height: 27px }
+.history-link { float: right; margin: 14px 0 8px 4px }
+.history { margin: 0 0 0 6px; padding: 0; list-style: none }
+.history li { position: relative; padding: 0 0 18px 22px; border-left: 2px solid var(--line) }
+.history li:last-child { border-color: transparent; padding-bottom: 0 }
+.history li::before { content: ''; background: var(--primary); position: absolute; left: -6px; top: 3px; width: 10px; height: 10px; border-radius: 50% }
+.history time { font-size: 12px; color: var(--muted); display: block; margin-bottom: 3px }
+.history p, .sample-evidence .verdict p { margin: 2px 0 0; font-size: 13px }
+.questions, .examples { border-radius: 12px; border: 1px solid var(--line); overflow: hidden }
+.questions button, .examples button { border-radius: 0; border: none; border-top: 1px solid var(--line); width: 100%; text-align: left; justify-content: flex-start; gap: 10px; padding: 12px }
+.questions button:first-child, .examples button:first-child { border: 0 }
+.questions button svg:first-child { color: var(--ds-icon-discovery, #7443df) }
+.questions button svg:last-child, .examples .badge { margin-left: auto }
+.examples button[aria-pressed=true] { background: var(--ds-background-selected, #f1f2ff); box-shadow: inset 3px 0 var(--primary) }
+.questions button:focus-visible, .examples button:focus-visible, .issue:focus-visible { outline-offset: -3px }
+.sample-evidence .between { margin: 8px 0; overflow-wrap: anywhere }
+.steps { display: flex; list-style: none; gap: 10px; padding: 0; font-size: 12px; color: var(--muted); margin: 18px 0 }
+.steps li { border-top: 4px solid var(--line); flex: 1; padding-top: 6px }
+.steps .active { border-color: var(--primary) }
+.steps [aria-current] { color: var(--primary); font-weight: 700 }
+.start-actions { margin-top: 16px }
+.empty .row { justify-content: center; gap: 14px }
+.loading { color: var(--muted); display: grid; gap: 16px }
+.loading i { background: var(--ds-background-neutral, #e6ebf4); height: 80px; border-radius: 12px }
+.loading i:last-child { height: 310px }
+@media (max-width: 800px) {
+  .readiness { grid-template-columns: 1fr 1fr; padding: 14px; gap: 12px }
+  .scope-links { grid-column: 1/-1; align-items: center; flex-flow: row wrap; justify-content: space-between; gap: 8px }
+}
+@media (max-width: 560px) {
+  .readiness { grid-template-columns: 1fr }
+  .prediction { padding: 14px }
+  .examples button { gap: 5px; padding: 10px 7px }
+  .examples .badge { font-size: 11px; padding: 4px 6px }
+  .steps { gap: 6px }
+  .empty .row { flex-direction: column }
+  .readiness .tile { width: 36px; height: 36px }
+}
+@keyframes appear { from { opacity: 0; transform: translateY(4px) } }
+@keyframes grow { from { transform: scaleX(0) } }
+@keyframes loading { to { opacity: .48 } }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open], .prediction { animation: appear .15s ease-out }
+  .track > div, .segments .filled { transform-origin: left; animation: grow .22s ease-out; transition: width .22s ease-out }
+  .loading i { animation: loading .8s ease-in-out infinite alternate }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important }
+  button:active:not(:disabled) { transform: none }
 }

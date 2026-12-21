@@ -4,21 +4,8 @@ import { RULE, FACT, sampleRule, sampleFact } from '../src/templates'
 import { UserError, type Issue, type Link, type Page } from '../src/model'
 import type { Products, Store } from '../src/service'
 
-export function tableDoc(headers: string[], rows: string[][], heading = 'Implementation facts') {
-  const text = (value: string) => value ? [{ type: 'text', text: value }] : []
-  return {
-    type: 'doc', version: 1,
-    content: [
-      { type: 'heading', attrs: { level: 2 }, content: text(heading) },
-      { type: 'table', attrs: { layout: 'default' }, content: [headers, ...rows].map((cells, i) => ({
-        type: 'tableRow', content: cells.map(value => ({
-          type: i ? 'tableCell' : 'tableHeader', attrs: { colspan: 1, rowspan: 1 },
-          content: [{ type: 'paragraph', content: text(value) }],
-        })),
-      })) },
-    ],
-  }
-}
+import { tableDoc } from './tableDoc'
+export { tableDoc }
 
 export function sandbox() {
   const project = { id: '10001', key: 'EXP', name: 'Export Platform' }

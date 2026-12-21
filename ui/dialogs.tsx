@@ -17,14 +17,14 @@ export function Dialog({ title, close, children, busy = false }: { title: string
     }
   }, [])
   return <dialog ref={ref} aria-busy={busy} aria-labelledby="dialog-title" onCancel={e => { e.preventDefault(); if (!busy) close() }}
-    onClick={e => { if (!busy && e.target === ref.current) close() }}>
+    >
     <section className="modal">
       <header className="between"><h2 id="dialog-title">{title}</h2><button className="icon" aria-label="Close" disabled={busy} onClick={close}><X /></button></header>
       {children}
     </section>
   </dialog>
 }
-function Template({ name, rows, jira = false }: { name: string; rows: string[][]; jira?: boolean }) {
+export function Template({ name, rows, jira = false }: { name: string; rows: string[][]; jira?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const [copied, set] = useState('')
   async function copy() {
@@ -152,6 +152,7 @@ export function LinkForm({ board, item, saved, close }: {
         <label>Decision ID<select disabled={busy} value={decisionId} onChange={e => choose(e.target.value)}>{info.ids.map(id => <option key={id}>{id}</option>)}</select></label>
         {!!existing?.length && <p>This will replace the current link for {existing.join(', ')}.</p>}
       </>}
+      {info && !busy && !refresh && <button type="button" className="text" onClick={() => { setInfo(undefined); setError('') }}>Back to link details</button>}
       {busy && <small role="status">Checking the selected issues and decision…</small>}
       {error && <p role="alert" className="error">{error}</p>}
       {confirmRemove && <p className="notice">Unlink {item?.key} from project scans? Source documents will stay unchanged.</p>}

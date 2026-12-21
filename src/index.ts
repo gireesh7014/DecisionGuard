@@ -57,6 +57,7 @@ async function action(kind: 'project' | 'issue' | 'draft' | 'impact', input: Inp
         findings: projection ? [] : board.items.map(f => ({
           issueKey: f.key, issueUrl: f.issueUrl, pageUrl: f.pageUrl, version: f.version, decisionId: f.decisionId,
           outcome: labels[f.status], reason: f.reason, rule: f.rule?.excerpt, fact: f.fact?.excerpt,
+          latestChange: f.change, resolvedOnScan: f.resolved, checked: !!f.checked,
           limitHours: f.limitHours, plannedHours: f.planHours,
           allowedRegions: f.allowedRegions, plannedRegion: f.plannedRegion,
         })),

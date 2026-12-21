@@ -19,11 +19,11 @@ export const client: Client = {
     })
   },
   rovo: () => rovo.isEnabled(),
-  async explain(key) {
+  async explain(key, question) {
     if (!await rovo.isEnabled()) throw new Error('Rovo is unavailable on this site.')
     await rovo.open({
       type: 'forge', agentName: 'DecisionGuard Analyst', agentKey: 'decisionguard-analyst',
-      prompt: evidencePrompt(key),
+      prompt: evidencePrompt(key, question),
     })
   },
 }

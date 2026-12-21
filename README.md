@@ -17,6 +17,13 @@ DecisionGuard is an Atlassian Forge app for engineering leads and reviewers. Use
 - **Compare** a planned duration with an approved maximum, or a planned storage region with an approved list.
 - **Inspect** the matched rows, source links, page version and reason for each result. Missing values and unrelated subjects stay visible.
 - **Preview** a different duration limit against the current scan. The preview leaves Jira, Confluence and scan history unchanged.
+- **Save a forecast** on the project page, then rescan after publication. Verification checks which issues conflict as well as the count. A changed plan, missing access or changed scope can prevent verification.
+- **Review readiness** using the clickable counts. One confirmed conflict requires action. Any unchecked issues prevent an all-passed result. Readiness applies only to linked Jira plans.
+- **View decision history** to trace observed changes to an issue, the current personal forecast and your latest visible confirmed correction.
+
+### Explore without configuring a site
+
+Open **Setup guide → Explore sample workspace**. Five read-only scenarios use the same table parser and comparison logic as live checks. Compare 720 hours with a 30-day backup limit, inspect a disallowed storage region, or review a missing duration. Choose **Set up this example** to copy the selected tables into your own test records. You control publication and linking.
 - **Review** the exact correction comment before posting. DecisionGuard reads the sources again and blocks a draft if the relevant evidence changed.
 - **Verify** the correction. Edit the Jira fact yourself and rescan. A passing check can resolve the earlier conflict.
 
@@ -54,9 +61,9 @@ The result is **one new conflict, two compared, two excluded**. The backup has a
 
 ![The 14-day preview shows EXP-102 becoming a new conflict while EXP-101 still exceeds the limit](demo/limit-preview.png)
 
-1. Close the preview with **Done**. Select **EXP-101** and open **Review correction**.
+1. Choose **Save forecast**. Select **EXP-101** and open **Review correction**.
 2. Choose **Simulate a changed rule before posting**, then **Simulate comment**. The draft was written for 30 days, so the app asks you to rescan.
-3. Select **Rescan**. Check the new 14-day maximum, review the correction again and simulate the comment. Close the dialog. The conflict stays open.
+3. Select **Rescan**. Look for **Forecast verified** with two predicted and two actual conflicts. Check the new 14-day maximum, review the correction again and simulate the comment. Close the dialog. The conflict stays open.
 4. Select **Edit demo sources**, set **Planned days** to `14`, choose **Save Jira fact** and **Rescan**. EXP-101 shows **Resolved on rescan**. EXP-102 still conflicts.
 5. Try **Revoke page access** in the demo controls and rescan. All four issues are now unchecked. Use **Reset preview** to start over.
 

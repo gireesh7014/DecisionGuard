@@ -2,7 +2,8 @@ import { editProjectLinks, readProjectLinks, type LinkStore } from './links'
 import { compare, hash } from './compare'
 import { choices } from './parser'
 import { issueKey, numeric, pageId } from './validation'
-import { LIMIT, message, UserError } from './model'
+import { labels, LIMIT, message, UserError, type Milestone, type Timeline } from './model'
+import { makeForecast, sameScope, verifyForecast, type Snapshot } from './forecast'
 import type { Board, Draft, Finding, Inspection, Issue, Link, Output, Page, Project, Receipt, RequestData } from './model'
 
 export interface Store extends LinkStore {
@@ -18,7 +19,9 @@ export interface Products {
   post(id: string, text: string): Promise<string>
   find(id: string, textHash: string, actor: string, commentId?: string): Promise<string | undefined>
 }
-type History = { last: Finding; open: boolean; resolved: boolean }
+type History = { last: Finding; open: boolean; resolved: boolean; events?: Milestone[] }
+type Posted = { time: string; textHash: string; commentId: string }
+type Verification = { snapshotId: string; time: string }
 type Attempt = {
   actor: string; issueId: string; fingerprint: string; textHash: string; commentId?: string
 }
@@ -36,6 +39,22 @@ function describeChange(last: Finding | undefined, current: Finding) {
   return changes.join(' ') || undefined
 }
 
+function milestones(history: History | undefined, f: Finding) {
+  const events = [...(history?.events ?? [])]
+  const last = history?.last
+  const add = (title: string, detail: string) => events.push({ time: f.scanned, title, detail })
+  if (!last || !events.length) {
+    const initial = last ?? f
+    events.push({ time: initial.scanned, title: 'First recorded check',
+      detail: `Confluence v${initial.version} · ${labels[initial.status]}. ${initial.reason}` })
+  }
+  if (last && last.fingerprint !== f.fingerprint) {
+    if (last.ruleHash !== f.ruleHash) add('Decision row changed', `Confluence v${last.version} → v${f.version}`)
+    add(f.resolved && last.status !== 'pass' ? 'Resolution verified' : labels[f.status], f.change ?? f.reason)
+  }
+  return events.slice(-12)
+}
+
 export class Guard {
   private prefix: string
   constructor(private products: Products, private db: Store, private actor: string,
@@ -44,6 +63,9 @@ export class Guard {
     this.prefix = 'dg:' + numeric(project.id) + ':'
   }
   private links() { return readProjectLinks(this.db, this.prefix + 'links') }
+  private async personalKey(name: string) {
+    return this.prefix + name + ':' + await hash(this.actor)
+  }
   private async issue(id: string) {
     const issue = await this.products.issue(id)
     if (issue.project.id !== this.project.id || (this.panel && this.panel !== issue.id)) {
@@ -111,9 +133,11 @@ export class Guard {
       freshness: history && history.last.fingerprint !== fingerprint ? 'changed' : 'current',
     }
     finding.change = describeChange(history?.last, finding)
+    if (!record && history?.last.fingerprint === fingerprint) finding.change = history.last.change
     if (record) {
       await this.db.set(storageKey, {
         last: finding,
+        events: milestones(history, finding),
         open: result.status === 'conflict' || (priorConflict && !result.checked),
         resolved: result.checked ? resolved : history?.resolved ?? false,
       })
@@ -131,10 +155,56 @@ export class Guard {
     }
     const checked = items.reduce((n, item) => n + item.checked, 0)
     const issueKey = this.panel ? (await this.issue(this.panel)).key : undefined
-    return { linkVersion, project: this.project, issueKey, items, total: all.length, checked, unchecked: all.length - checked,
+    const board: Board = { linkVersion, project: this.project, issueKey, items, total: all.length, checked, unchecked: all.length - checked,
       truncated: all.length - limited.length, scanned: new Date().toISOString() }
+    if (!only && record) {
+      const snapshot = await this.db.get<Snapshot>(await this.personalKey('forecast'))
+      if (snapshot) {
+        board.forecast = await verifyForecast(board, snapshot)
+        if (board.forecast.state === 'verified') {
+          // A personal timestamp lives separately so a rescan cannot overwrite a newer proposal.
+          const key = await this.personalKey('verified')
+          const snapshotId = await hash(snapshot)
+          const prior = await this.db.get<Verification>(key)
+          if (prior?.snapshotId !== snapshotId) await this.db.set(key, { snapshotId, time: board.scanned })
+        }
+      }
+    }
+    return board
+  }
+  private async timeline(issueId: string, fingerprint: string): Promise<Timeline> {
+    const link = (await this.links()).links.find(l => l.issueId === numeric(issueId))
+    if (!link) throw new UserError('The link changed. Scan again to see current history.')
+    const item = await this.evaluate(link, false, new Map())
+    if (!item.fingerprint || item.fingerprint !== fingerprint) throw new UserError(changed)
+    const history = await this.db.get<History>(this.prefix + 'scan:' + item.id)
+    const events = [...(history?.events ?? [])]
+    const posted = await this.db.get<Posted>(await this.personalKey('posted:' + item.id))
+    if (posted && await this.products.find(issueId, posted.textHash, this.actor, posted.commentId).catch(() => undefined)) {
+      events.push({ time: posted.time, title: 'Correction posted', detail: 'Your latest confirmed Jira comment is visible.' })
+    }
+    if (!this.panel) {
+      const snapshot = await this.db.get<Snapshot>(await this.personalKey('forecast'))
+      if (snapshot?.details.anchor === item.key) {
+        const board = await this.scan(false)
+        if (await sameScope(board, snapshot)) {
+          const { saved, current, proposed, predicted, checked } = snapshot.details
+          events.push({ time: saved, title: 'Forecast saved',
+            detail: `${current} → ${proposed} · ${predicted.length} projected conflicts` })
+          const prior = await this.db.get<Verification>(await this.personalKey('verified'))
+          if (prior?.snapshotId === await hash(snapshot)) {
+            events.push({ time: prior.time, title: 'Forecast verified on rescan',
+              detail: `All ${checked} compared issues matched the prediction at that time.` })
+          }
+        }
+      }
+    }
+    return { events: events.sort((a, b) => b.time.localeCompare(a.time)) }
   }
   async draft(id: string, fingerprint?: string): Promise<Draft> {
+    return (await this.prepare(id, fingerprint)).draft
+  }
+  private async prepare(id: string, fingerprint?: string) {
     const link = (await this.links()).links.find(l => l.issueId === numeric(id))
     if (!link) throw new UserError('Link this issue to a decision first.')
     const f = await this.evaluate(link, false, new Map())
@@ -155,7 +225,7 @@ export class Guard {
       `Issue: ${f.issueUrl}`,
       `Review ID: ${operation.slice(0, 16)}`,
     ].join('\n')
-    return { issueId: f.issueId, fingerprint: f.fingerprint, operation, text }
+    return { checkId: f.id, draft: { issueId: f.issueId, fingerprint: f.fingerprint, operation, text } }
   }
   private receipt(issue: Issue, operation: string, commentId: string): Receipt {
     return { operation, commentId, url: issue.url + '?focusedCommentId=' + numeric(commentId) }
@@ -185,7 +255,7 @@ export class Guard {
   }
 
   private async submit(input: Draft): Promise<Receipt> {
-    const { issueId, fingerprint, operation, text } = await this.draft(input.issueId, input.fingerprint)
+    const { checkId, draft: { issueId, fingerprint, operation, text } } = await this.prepare(input.issueId, input.fingerprint)
     if (input.fingerprint !== fingerprint || input.operation !== operation || input.text !== text) {
       throw new UserError(changed)
     }
@@ -207,6 +277,10 @@ export class Guard {
     }
     try {
       await this.db.set(key, { ...attempt, commentId })
+      // An optional activity marker must never turn a confirmed delivery into a retry.
+      const marker = await this.personalKey('posted:' + checkId)
+      await this.db.set(marker, { time: new Date().toISOString(), textHash: attempt.textHash, commentId })
+        .catch(() => console.warn('Could not store the correction timeline marker'))
       return this.receipt(await this.issue(issueId), operation, commentId)
     } catch {
       return { operation, uncertain: true }
@@ -215,6 +289,23 @@ export class Guard {
   async run(request: RequestData): Promise<Output> {
     switch (request.op) {
       case 'scan': return this.scan(true)
+      case 'timeline': return this.timeline(request.issueId, request.fingerprint)
+      case 'forecast':
+      case 'clearForecast': {
+        if (this.panel) throw new UserError('Manage forecasts on the project page.')
+        const key = await this.personalKey('forecast')
+        const board = await this.scan(false)
+        if (request.op === 'clearForecast') {
+          await this.db.remove(key)
+          await this.db.remove(await this.personalKey('verified'))
+        }
+        else {
+          const snapshot = await makeForecast(board, request)
+          await this.db.set(key, snapshot)
+          board.forecast = await verifyForecast(board, snapshot)
+        }
+        return board
+      }
       case 'inspect': return this.inspect(request.key, request.page)
       case 'link': {
         const issues = await this.targets(request.key)

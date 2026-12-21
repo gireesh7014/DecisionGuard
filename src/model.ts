@@ -1,4 +1,5 @@
 import type { Projection } from './impact'
+import type { Forecast, ForecastInput } from './forecast'
 export const LIMIT = 4
 export const labels = {
   conflict: 'Conflict found',
@@ -30,25 +31,32 @@ export type Finding = Comparison & {
   change?: string
 }
 export type Board = {
+  forecast?: Forecast
   linkVersion: number; linkNotice?: string
   project: Project; issueKey?: string; items: Finding[]; total: number; truncated: number
   checked: number; unchecked: number; scanned: string
 }
+export type Milestone = { time: string; title: string; detail: string }
+export type Timeline = { events: Milestone[] }
 export type Inspection = { issues: {key: string; title: string}[]; page: string; pageId: string; version: number; ids: string[] }
 export type Draft = { operation: string; text: string; fingerprint: string; issueId: string }
 export type Receipt = { operation: string; commentId?: string; url?: string; uncertain?: boolean }
 export type RequestData =
   | { op: 'scan' }
+  | { op: 'forecast' } & ForecastInput
+  | { op: 'clearForecast' }
+  | { op: 'timeline'; issueId: string; fingerprint: string }
   | { op: 'inspect'; key: string; page: string }
   | { op: 'link'; linkVersion: number; key: string; page: string; decisionId: string }
   | { op: 'unlink'; linkVersion: number; issueId: string }
   | { op: 'preview'; issueId: string; fingerprint: string }
   | { op: 'post' | 'reconcile'; draft: Draft }
-export type Output = Board | Inspection | Draft | Receipt
+export type Output = Board | Inspection | Draft | Receipt | Timeline
+export type Question = 'explain' | 'changes' | 'priority' | 'draft' | 'summary'
 export type Client = {
   call: (data: RequestData) => Promise<Output>
   open: (url: string) => Promise<void>
-  explain: (key: string) => Promise<void>
+  explain: (key: string, question?: Question) => Promise<void>
   explainChange: (key: string, maximum: string, unit: string, displayed: Projection) => Promise<void>
   theme?: () => Promise<void>
   rovo: () => Promise<boolean>

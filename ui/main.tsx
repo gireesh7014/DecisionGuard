@@ -3,24 +3,26 @@ import { createRoot } from 'react-dom/client'
 import {
   AlertTriangle, ArrowRight, BookOpen, Bookmark, CheckCircle2, ChevronRight,
   CircleDashed, CircleHelp, Clock3, CloudOff, ExternalLink, FlaskConical, FolderKanban,
-  Info, Link2, ListFilter, LoaderCircle, Plus, RefreshCw, ScanLine, Sparkles, GitCompareArrows,
+  History, Link2, ListFilter, LoaderCircle, Plus, RefreshCw, ScanLine, Sparkles, GitCompareArrows,
 } from 'lucide-react'
 import { client } from '@client'
 import { labels, type Board, type Draft, type Finding, type Status } from '../src/model'
 import { Dialog, Guide, LinkForm, Review, SetupStatus, Simulation } from './dialogs'
 import { Impact } from './Impact'
+import { Analyst, ForecastResult, HistoryDialog, Readiness } from './ReviewTools'
+import { GettingStarted, SampleWorkspace } from './Onboarding'
 import './style.css'
 
 const icons = { conflict: AlertTriangle, pass: CheckCircle2, review: CircleHelp, unrelated: CircleDashed, unavailable: CloudOff }
 const short = { conflict: 'Conflict', pass: 'Matches rule', review: 'Needs review', unrelated: 'No match', unavailable: 'Unavailable' }
-const filters: [string, string][] = [['all','All issues'], ['conflict','Conflicts'], ['review','Needs review'], ['pass','Matches rule'], ['unrelated','No match'], ['unavailable','Unavailable']]
+const filters: [string, string][] = [['all','All issues'], ['conflict','Conflicts'], ['review','Needs review'], ['pass','Matches rule'], ['unchecked','Unchecked'], ['unrelated','No match'], ['unavailable','Unavailable']]
 const time = (value: string) => new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 function Badge({ item }: { item: Finding }) {
   const Icon = icons[item.status]
   return <span className={'badge ' + item.status} title={labels[item.status]}><Icon/>{item.resolved ? 'Resolved' : short[item.status]}</span>
 }
-function Stats({ board }: { board: Board }) {
+function Stats({ board, filter, filterBy, busy }: { board: Board; filter: string; filterBy: (key: string) => void; busy: boolean }) {
   const count = (status: Status) => board.items.filter(i => i.status === status).length
   return <div className="stats">
     {[
@@ -28,13 +30,18 @@ function Stats({ board }: { board: Board }) {
       { name: 'Conflicts', n: count('conflict'), Icon: AlertTriangle, color: 'conflict' },
       { name: 'Needs review', n: count('review'), Icon: CircleHelp, color: 'review' },
       { name: 'Matches rule', n: count('pass'), Icon: CheckCircle2, color: 'pass' },
-    ].map(({ name, n, Icon, color }) => <div className="stat" key={name}>
-      <span className={'tile ' + color}><Icon/></span><div><span>{name}</span><strong>{n}</strong></div>
-    </div>)}
+    ].map(({ name, n, Icon, color }) => {
+      const key = color === 'link' ? 'all' : color
+      return <button className="stat" key={name} aria-pressed={filter === key} disabled={busy}
+        onClick={() => filterBy(filter === key ? 'all' : key)}>
+        <span className={'tile ' + color}><Icon/></span><span><span>{name}</span><strong>{n}</strong></span>
+      </button>
+    })}
   </div>
 }
 
-function Evidence({ item: f, manage, review, demo, busy, stale, rovo, explain, scan, simulate }: {
+function Evidence({ item: f, manage, review, demo, busy, stale, rovo, explain, scan, simulate, history }: {
+  history: () => void
   simulate: () => void
   item: Finding; manage: () => void; review: () => void; demo: () => void
   busy: boolean; stale: boolean; rovo?: boolean; explain: () => void; scan: () => void
@@ -79,7 +86,9 @@ function Evidence({ item: f, manage, review, demo, busy, stale, rovo, explain, s
       <Icon/><div><strong>{f.resolved ? 'Resolved on rescan' : labels[f.status]}</strong>
       <p>{f.reason}</p>{f.change && <p>{f.change}</p>}{f.priorConflict && !f.checked && <p>The previous conflict remains open.</p>}</div>
     </div>
-    {f.status !== 'unavailable' && <details>
+    {f.status !== 'unavailable' && <div className="sources">
+    <button className="text muted history-link" onClick={history} disabled={stale || busy}><History/>Decision history</button>
+    <details>
       <summary><ChevronRight/>Source rows</summary>
       {[f.rule, f.fact].map((r, i) => <div className="excerpt" key={i}>
         <strong>{i ? f.title : f.pageTitle}</strong>
@@ -89,7 +98,7 @@ function Evidence({ item: f, manage, review, demo, busy, stale, rovo, explain, s
       {f.checked > 0 && !f.allowedRegions && <small>Normalized to hours · {plan} planned / {limit} maximum</small>}
       <small>Jira updated {new Date(f.updated).toLocaleString()}</small>
       <small>{f.freshness === 'changed' ? 'Evidence changed since the previous scan' : 'Read at ' + time(f.scanned)}</small>
-    </details>}
+    </details></div>}
     <div className="actions">
       {f.status === 'conflict' && <button className="primary" disabled={stale || busy} onClick={review}>Review correction <ArrowRight/></button>}
       {f.status === 'unavailable' && <button onClick={scan} disabled={busy}><RefreshCw/>Retry scan</button>}
@@ -108,6 +117,8 @@ function App() {
   const [stale, setStale] = useState(false)
   const [rovo, enable] = useState<boolean>()
   const [modal, show] = useState('')
+  const [preset, setPreset] = useState(0)
+  function start(example = 0) { setPreset(example); show('start') }
   const [draft, setDraft] = useState<Draft>()
   const close = () => { show(''); setDraft(undefined) }
   function saved(next: Board) {
@@ -138,7 +149,12 @@ function App() {
     client.theme?.().catch(() => { /* The base palette works outside a themed host. */ })
     client.rovo().then(enable).catch(() => enable(false))
   }, [])
-  const items = board?.items.filter(i => filter === 'all' || filter === i.status) ?? []
+  const items = board?.items.filter(i => filter === 'all' || filter === i.status || (filter === 'unchecked' && !i.checked)) ?? []
+  function filterBy(value: string) {
+    setFilter(value)
+    select('')
+    if (window.innerWidth <= 900) requestAnimationFrame(() => document.querySelector('.findings')?.scrollIntoView({ block: 'nearest' }))
+  }
   const item = items.find(i => i.id === selected) ?? items[0]
   function review() {
     void run(async () => {
@@ -155,37 +171,44 @@ function App() {
       {board && <span className="project"><FolderKanban/><span className="project-name" title={board.project.name}>{board.project.name}</span> <span>{board.issueKey || board.project.key}</span></span>}</div>
       <div className="row">
         {client.demo && <button className="preview" onClick={preview} disabled={busy}><FlaskConical/>Local preview<span> · Fictional data</span></button>}
-        <button className="text guide" aria-label="Setup guide" onClick={() => show('guide')}><BookOpen/><span>Setup guide</span></button>
+        <button className="text guide" aria-label="Setup guide" disabled={busy} onClick={() => show('guide')}><BookOpen/><span>Setup guide</span></button>
       </div>
     </div></header>
     <main className="container" aria-busy={busy}>
       <div className="between heading">
-        <div><h1>Decision checks</h1>
-          <p>Compare Jira plans with approved Confluence decisions.</p>
+        <div><h1>{panel ? 'Decision check' : 'Decision checks'}</h1>
+          {board?.total ? <p className="row"><Clock3/>{stale ? 'Previous scan' : 'Last scanned'} at {time(board.scanned)}</p> :
+            <p>Compare Jira plans with approved Confluence decisions.</p>}
         </div>
         <div className="row">
-          {board && !panel && <button onClick={() => show('link')} disabled={busy}><Plus/>Link issue</button>}
-          <button className="primary" disabled={busy} onClick={scan}>{busy ? <LoaderCircle className="spin"/> : <ScanLine/>}{busy ? 'Checking…' : panel ? 'Scan issue' : 'Scan issues'}</button>
+          {!!board?.total && !panel && <button onClick={() => show('link')} disabled={busy}><Plus/>Link issue</button>}
+          {board && <button className={board.total ? 'primary' : ''} disabled={busy} onClick={scan}>{busy ? <LoaderCircle className="spin"/> : <ScanLine/>}{busy ? 'Checking…' : panel ? 'Scan issue' : 'Scan issues'}</button>}
         </div>
       </div>
       {error && <div role="alert" className="error between">{error}<button disabled={busy} onClick={scan}>Retry</button></div>}
       {board?.linkNotice && <div role="alert" className="notice">{board.linkNotice}</div>}
       {stale && board && <div role="status" className="notice between"><span>Previous results may be out of date. Rescan before acting.</span><button onClick={scan} disabled={busy}>Rescan</button></div>}
-      {!board && busy && <div role="status" className="empty"><LoaderCircle className="spin"/>Reading linked sources…</div>}
+      {!board && busy && <div role="status" className="loading">Reading linked sources…<i/><i/><i/></div>}
       {board && !board.total && <section className="card empty">
-        <div className="tile link"><Link2/></div><h2>Link your first decision</h2>
+        <img src="./connect.svg" alt="" width="190" height="88"/><h2>Link your first decision</h2>
         <SetupStatus board={board} rovo={rovo}/>
         <p>Connect Confluence on this Jira site. Add a decision table to a published page and an Implementation facts table to your Jira description.</p>
-        <div className="row"><button onClick={() => show('guide')}><BookOpen/>Get templates</button>
-          <button className="primary" onClick={() => show('link')}><Plus/>Link issue</button></div>
+        <div className="row"><button className="primary" onClick={() => start()}>Start guided setup<ArrowRight/></button>
+          <button onClick={() => show('sample')}><FlaskConical/>Explore sample workspace</button>
+          <button className="text" onClick={() => show('link')}><Link2/>Connect existing records</button></div>
       </section>}
       {board && board.total > 0 && <>
-        {!panel && <Stats board={board}/>}
+        {!panel && <>
+          {!stale && <Readiness board={board} busy={busy} filterBy={filterBy}/>}
+          {!stale && board.forecast && <ForecastResult key={board.scanned} board={board} busy={busy}
+            clear={() => run(async () => saved(await client.call({ op: 'clearForecast' }) as Board), true)}/>}
+          <Stats board={board} filter={filter} filterBy={filterBy} busy={busy}/>
+        </>}
         {board.truncated > 0 && <p className="notice">{board.truncated} links exceeded the scan limit. Results are partial.</p>}
         <div className="workspace">
           {!panel && <section className="card findings">
             <div className="between list-head"><h2>Findings</h2>
-              <label className="filter"><ListFilter/><select disabled={busy} aria-label="Filter findings" value={filter} onChange={e => setFilter(e.target.value)}>
+              <label className="filter"><ListFilter/><select disabled={busy} aria-label="Filter findings" value={filter} onChange={e => filterBy(e.target.value)}>
                 {filters.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
               </select></label>
             </div>
@@ -199,25 +222,29 @@ function App() {
               <Badge item={i}/><ChevronRight/>
             </button>)}
             {!items.length && <div className="empty">No results in this filter.<button onClick={() => setFilter('all')}>Show all</button></div>}
-            <div className="coverage"><div className="between">
-              <span className="row"><Info/>Coverage</span>
-              <strong>{board.checked} checked · {board.unchecked} unchecked</strong>
-            </div><div className="segments">{board.items.map((_, i) => <i key={i} className={i < board.checked ? 'filled' : ''}/>)}</div>
-            <small>{board.unchecked ? 'Unchecked issues need review, lack access, or have no matching rule.' : 'All linked issues received a supported comparison.'}</small></div>
+            {filter !== 'all' && !!items.length && <div className="between filter-note"><small>{items.length} of {board.total} linked issues</small>
+              <button className="text" onClick={() => filterBy('all')}>Clear filter</button></div>}
           </section>}
           {item && <Evidence key={item.id} item={item} manage={() => show('manage')} review={review} busy={busy}
             simulate={() => show('impact')}
             stale={stale} rovo={rovo} demo={preview} scan={scan}
-            explain={() => run(() => client.explain(item.key))}/>}
+            history={() => show('history')} explain={() => show('analyst')}/>}
         </div>
         <div className="between statusline" role="status">
-          <span className="row"><Clock3/>{stale ? 'Previous scan' : 'Last scanned'} at {time(board.scanned)}</span>
-          {client.demo && item && <button className="text" onClick={preview}>Edit demo sources <ArrowRight/></button>}
+          <span>{board.unchecked ? 'Unchecked issues need review, lack access, or have no matching rule.' : 'Checks cover documented plans only.'}</span>
+          {client.demo && item && <button className="text" disabled={busy} onClick={preview}>Edit demo sources <ArrowRight/></button>}
         </div>
       </>}
     </main>
-    {modal === 'guide' && <Dialog title="Setup guide" close={close}><Guide board={board} rovo={rovo}/></Dialog>}
-    {modal === 'impact' && board && item && <Impact rovo={!!rovo} board={board} item={item} close={close} inspect={key => {
+    {modal === 'guide' && <Dialog title="Setup guide" close={close}>
+      <div className="row start-actions"><button onClick={() => start()}>Start guided setup</button>
+        <button onClick={() => show('sample')}><FlaskConical/>Explore sample workspace</button></div>
+      <Guide board={board} rovo={rovo}/></Dialog>}
+    {modal === 'start' && <GettingStarted initial={preset} close={close} link={() => show('link')}/>}
+    {modal === 'sample' && <SampleWorkspace close={close} start={start}/>}
+    {modal === 'history' && item && <HistoryDialog item={item} close={close}/>}
+    {modal === 'analyst' && item && <Analyst item={item} panel={panel} close={close} impact={() => show('impact')}/>}
+    {modal === 'impact' && board && item && <Impact saved={saved} rovo={!!rovo} board={board} item={item} close={close} inspect={key => {
       select(board.items.find(f => f.key === key)!.id); setFilter('all'); close()
     }}/>}
     {modal === 'demo' && <Simulation item={item} close={close} change={value => {
