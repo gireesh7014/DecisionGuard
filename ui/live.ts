@@ -4,7 +4,14 @@ import type { Client, Output } from '../src/model'
 
 export const client: Client = {
   async call(data) {
-    const raw = await invoke<{ result: Output; error?: string }>('decisionGuard', data)
+    const raw = await invoke<{ result: Output; error?: string }>('decisionGuard', data).catch(() => {
+      if (data.op === 'post' || data.op === 'reconcile') {
+        // The server may already have posted. Offering only reconciliation prevents a blind resend.
+        return { result: { operation: data.draft.operation, uncertain: true }, error: undefined }
+      }
+      if (data.op === 'link' || data.op === 'unlink') throw new Error('Could not confirm the edit. Check refreshed links before trying again.')
+      throw new Error('The connection to DecisionGuard was interrupted. Check your connection and retry.')
+    })
     const response = 'body' in raw ? raw.body : raw
     if (response.error) throw new Error(response.error)
     return response.result

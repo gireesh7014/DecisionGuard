@@ -12,9 +12,9 @@ export interface LinkStore {
   linksPaused(): boolean
 }
 
-function validate(value: unknown): Link[] {
+function validate(value: unknown, maximum = LIMIT): Link[] {
   const invalid = new UserError('Invalid stored links. Ask the app owner to inspect this project before editing.')
-  if (!Array.isArray(value) || value.length > LIMIT) throw invalid
+  if (!Array.isArray(value) || value.length > maximum) throw invalid
   const ids = new Set<string>()
   return Array.from(value, row => {
     if (!row || Array.isArray(row) || typeof row.decisionId !== 'string' || !token.test(row.decisionId) || ids.has(row.issueId)) throw invalid
@@ -28,7 +28,8 @@ export async function readProjectLinks(db: LinkStore, key: string): Promise<Proj
   const record = await db.readProject(key)
   if (record === undefined) {
     const legacy = await db.get<unknown>(key)
-    return { version: 0, links: legacy === undefined ? [] : validate(legacy) }
+    // Legacy writers never stored more than four. Do not import a corrupt legacy list.
+    return { version: 0, links: legacy === undefined ? [] : validate(legacy, 4) }
   }
   if (!record || !Number.isSafeInteger(record.version) || record.version < 1 || record.version > 2147483647) {
     throw new UserError('Invalid project link version. Contact the app owner.')
@@ -43,7 +44,7 @@ export async function editProjectLinks(db: LinkStore, key: string, seen: number,
   if (seen !== current.version) return 'Links changed since your scan. Check the refreshed list before trying again.'
   if (current.version === 2147483647) throw new UserError('Link version limit reached. Ask the app owner to review storage.')
   const links = current.links.filter(link => !targets.includes(link.issueId))
-  if (source && links.length + targets.length > LIMIT) throw new UserError('Four issues per project. Unlink an issue to make room.')
+  if (source && links.length + targets.length > LIMIT) throw new UserError(`This project supports ${LIMIT} links. Remove ${links.length + targets.length - LIMIT} selections or unlink existing issues.`)
   if (source) links.push(...targets.map(issueId => ({ issueId, ...source })))
   const before = current.version || 1
   const next = { version: before + 1, links: validate(links) }

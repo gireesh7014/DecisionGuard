@@ -2,7 +2,7 @@ import { editProjectLinks, readProjectLinks, type LinkStore } from './links'
 import { compare, hash } from './compare'
 import { choices } from './parser'
 import { issueKey, numeric, pageId } from './validation'
-import { labels, LIMIT, message, UserError, type Milestone, type Timeline } from './model'
+import { labels, LIMIT, LINK_BATCH, READ_CONCURRENCY, message, UserError, type Milestone, type Timeline } from './model'
 import { makeForecast, sameScope, verifyForecast, type Snapshot } from './forecast'
 import type { Board, Draft, Finding, Inspection, Issue, Link, Output, Page, Project, Receipt, RequestData } from './model'
 
@@ -55,6 +55,15 @@ function milestones(history: History | undefined, f: Finding) {
   return events.slice(-12)
 }
 
+// Bound concurrent product calls, retaining input order even when requests finish out of order.
+async function batches<T, U>(values: T[], read: (value: T) => Promise<U>) {
+  const results: U[] = []
+  for (let i = 0; i < values.length; i += READ_CONCURRENCY) {
+    results.push(...await Promise.all(values.slice(i, i + READ_CONCURRENCY).map(read)))
+  }
+  return results
+}
+
 export class Guard {
   private prefix: string
   constructor(private products: Products, private db: Store, private actor: string,
@@ -74,21 +83,16 @@ export class Guard {
     return issue
   }
   private async targets(input: string) {
-    if (typeof input !== 'string' || input.length > 300) throw new UserError('Enter up to four Jira keys.')
+    if (typeof input !== 'string' || input.length > LINK_BATCH * 70) throw new UserError(`Enter up to ${LINK_BATCH} Jira keys.`)
     const keys = [...new Set(input.trim().split(/[\s,]+/).map(issueKey))]
-    if (keys.length > LIMIT || (this.panel && keys.length !== 1)) throw new UserError('Choose up to four issues in the project or one in the issue panel.')
-    const issues: Issue[] = []
-    for (let i = 0; i < keys.length; i += 2) {
-      issues.push(...await Promise.all(keys.slice(i, i + 2).map(key => this.issue(key))))
-    }
+    if (keys.length > LINK_BATCH || (this.panel && keys.length !== 1)) throw new UserError(`Choose up to ${LINK_BATCH} issues in the project or one in the issue panel.`)
+    const issues = await batches(keys, key => this.issue(key))
     return [...new Map(issues.map(issue => [issue.id, issue])).values()]
   }
   private async editLinks(issues: Issue[], version: number, source?: Pick<Link, 'pageId' | 'decisionId'>) {
-    for (const issue of issues) {
-      if (!await this.products.permission(issue.id, 'EDIT_ISSUES')) {
-        throw new UserError(`You need Edit Issues permission on ${issue.key}. No links changed.`)
-      }
-    }
+    const permissions = await batches(issues, issue => this.products.permission(issue.id, 'EDIT_ISSUES'))
+    const denied = issues.find((_, i) => !permissions[i])
+    if (denied) throw new UserError(`You need Edit Issues permission on ${denied.key}. No links changed.`)
     const linkNotice = await editProjectLinks(this.db, this.prefix + 'links', version, issues.map(i => i.id), source)
     // Do not record a second scan on an unconfirmed write. Read failures must propagate.
     const board = await this.scan(!linkNotice)
@@ -149,10 +153,7 @@ export class Guard {
     const all = links.filter(l => !only || l.issueId === only)
     const limited = all.slice(0, LIMIT)
     const pages = new Map<string, Promise<Page>>()
-    const items: Finding[] = []
-    for (let i = 0; i < limited.length; i += 2) {
-      items.push(...await Promise.all(limited.slice(i, i + 2).map(l => this.evaluate(l, record, pages))))
-    }
+    const items = await batches(limited, link => this.evaluate(link, record, pages))
     const checked = items.reduce((n, item) => n + item.checked, 0)
     const issueKey = this.panel ? (await this.issue(this.panel)).key : undefined
     const board: Board = { linkVersion, project: this.project, issueKey, items, total: all.length, checked, unchecked: all.length - checked,

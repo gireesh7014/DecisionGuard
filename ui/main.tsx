@@ -18,6 +18,7 @@ import './extensions.css'
 const icons = { conflict: AlertTriangle, pass: CheckCircle2, review: CircleHelp, unrelated: CircleDashed, unavailable: CloudOff }
 const short = { conflict: 'Conflict', pass: 'Matches rule', review: 'Needs review', unrelated: 'No match', unavailable: 'Unavailable' }
 const filters: [string, string][] = [['all','All issues'], ['conflict','Conflicts'], ['review','Needs review'], ['pass','Matches rule'], ['unchecked','Unchecked'], ['unrelated','No match'], ['unavailable','Unavailable']]
+const PAGE_SIZE = 5
 const time = (value: string) => new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 function Badge({ item }: { item: Finding }) {
@@ -115,6 +116,14 @@ function App() {
   const [filter, setFilter] = useState('all')
   const [selected, select] = useState('')
   const [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState('')
+  const [slow, setSlow] = useState(false)
+  const [retryReport, setRetryReport] = useState(false)
+  useEffect(() => {
+    if (!busy) { setSlow(false); return }
+    const timer = window.setTimeout(() => setSlow(true), 5000)
+    return () => window.clearTimeout(timer)
+  }, [busy])
   const [error, setError] = useState('')
   const [stale, setStale] = useState(false)
   const [rovo, enable] = useState<boolean>()
@@ -130,26 +139,28 @@ function App() {
     setStale(false)
     close()
   }
-  async function run(job: () => Promise<void>, invalidate = false) {
+  async function run(job: () => Promise<void>, invalidate = false, task = 'Checking the latest evidence…') {
     setError('')
+    setPending(task)
+    setRetryReport(false)
     setBusy(true)
     try { await job() }
     catch (e) {
       setError(e instanceof Error ? e.message : 'Request failed. Please retry.')
       if (invalidate) setStale(true)
-    } finally { setBusy(false) }
+    } finally { setBusy(false); setPending('') }
   }
   function refresh(report = false, automatic = false) {
     close()
     void run(async () => {
       try {
         const next = await client.call({ op: 'scan' }) as Board
-        if (automatic) update(next)
-        else saved(next)
+        update(next)
+        setStale(false)
         if (report && next.total) show('report')
       }
-      catch (error) { update(undefined); throw error }
-    }, true)
+      catch (error) { update(undefined); setRetryReport(report); throw error }
+    }, true, report ? 'Refreshing sources for your report…' : automatic ? 'Source changed. Refreshing findings…' : 'Checking Jira and Confluence…')
   }
   function scan() { watch.clear(); refresh() }
   const watch = useWatch(board, !!modal || stale || busy, () => refresh(false, true), () => {
@@ -168,6 +179,12 @@ function App() {
     if (window.innerWidth <= 900) requestAnimationFrame(() => document.querySelector('.findings')?.scrollIntoView({ block: 'nearest' }))
   }
   const item = items.find(i => i.id === selected) ?? items[0]
+  const offset = Math.floor(Math.max(0, items.indexOf(item)) / PAGE_SIZE) * PAGE_SIZE
+  const visible = items.slice(offset, offset + PAGE_SIZE)
+  function goTo(index: number) {
+    select(items[index].id)
+    requestAnimationFrame(() => document.querySelector('.findings .issue')?.scrollIntoView({ block: 'nearest' }))
+  }
   function review() {
     void run(async () => {
       const next = await client.call({ op: 'preview', fingerprint: item.fingerprint, issueId: item.issueId }) as Draft
@@ -198,12 +215,19 @@ function App() {
           {board && <button className={board.total ? 'primary' : ''} disabled={busy} onClick={scan}>{busy ? <LoaderCircle className="spin"/> : <ScanLine/>}{busy ? 'Checking…' : panel ? 'Scan issue' : 'Scan issues'}</button>}
         </div>
       </div>
-      {error && <div role="alert" className="error between">{error}<button disabled={busy} onClick={scan}>Retry</button></div>}
+      {error && <div role="alert" className="error between recovery"><div>
+        <strong>{board ? 'Review paused' : retryReport ? 'Could not refresh your report' : 'Could not load the latest results'}</strong>
+        <p>{error}</p>
+      </div><button disabled={busy} onClick={() => retryReport ? refresh(true) : scan()}>
+        <RefreshCw/>{retryReport ? 'Retry report' : 'Retry scan'}</button></div>}
+      {busy && board && <div role="status" className="progress-note">{pending}
+        {slow && <span>Still waiting for the source checks. Your previous results remain visible.</span>}
+      </div>}
       {board?.linkNotice && <div role="alert" className="notice">{board.linkNotice}</div>}
       {board && !busy && !stale && watch.notice && <div role="status" className="notice between">
         <span>{watch.notice} Results refreshed.</span><button className="text" onClick={watch.clear}>Dismiss</button></div>}
       {stale && board && <div role="status" className="notice between"><span>Previous results may be out of date. Rescan before acting.</span><button onClick={scan} disabled={busy}>Rescan</button></div>}
-      {!board && busy && <div role="status" className="loading">Reading linked sources…<i/><i/><i/></div>}
+      {!board && busy && <div role="status" className="loading">{slow ? 'Still waiting for Jira and Confluence. You can leave this page open.' : pending}<i/><i/><i/></div>}
       {board && !board.total && <section className="card empty">
         <img src="./connect.svg" alt="" width="190" height="88"/><h2>Link your first decision</h2>
         <SetupStatus board={board} rovo={rovo}/>
@@ -228,7 +252,7 @@ function App() {
               </select></label>
             </div>
             <div className="columns"><span>Jira issue</span><span>Decision</span><span>Result</span><span/></div>
-            {items.map(i => <button className="issue" key={i.id} disabled={busy} aria-pressed={item === i} onClick={() => {
+            {visible.map(i => <button className="issue" key={i.id} disabled={busy} aria-pressed={item === i} onClick={() => {
               select(i.id)
               if (window.innerWidth <= 900) requestAnimationFrame(() => document.querySelector('.evidence')?.scrollIntoView({ block: 'nearest' }))
             }}>
@@ -236,7 +260,12 @@ function App() {
               <span className="decision">{i.decisionId || '—'}</span>
               <Badge item={i}/><ChevronRight/>
             </button>)}
-            {!items.length && <div className="empty">No results in this filter.<button onClick={() => setFilter('all')}>Show all</button></div>}
+            {items.length > PAGE_SIZE && <nav className="pager between" aria-label="Findings pages">
+              <button disabled={busy || !offset} onClick={() => goTo(offset - PAGE_SIZE)}>Previous</button>
+              <span aria-live="polite">{offset+1}–{offset+visible.length} of {items.length}</span>
+              <button disabled={busy || offset+PAGE_SIZE >= items.length} onClick={() => goTo(offset + PAGE_SIZE)}>Next</button>
+            </nav>}
+            {!items.length && <div className="empty">No results in this filter.<button onClick={() => filterBy('all')}>Show all</button></div>}
             {filter !== 'all' && !!items.length && <div className="between filter-note"><small>{items.length} of {board.total} linked issues</small>
               <button className="text" onClick={() => filterBy('all')}>Clear filter</button></div>}
           </section>}
@@ -269,6 +298,11 @@ function App() {
       else { close(); setStale(true) }
     }}/>}
     {board && ['link','manage'].includes(modal) && <LinkForm board={board} item={modal === 'manage' ? item : undefined} close={close}
+      unconfirmed={() => {
+        close()
+        update(undefined)
+        setError('The link edit may have succeeded. Retry the scan to verify the current links before editing.')
+      }}
       saved={next => { select(next.items.find(i => i.status === 'conflict')?.id ?? next.items[0]?.id ?? ''); saved(next) }}/>}
     {modal === 'review' && draft && item && <Review draft={draft} item={item} scan={scan} close={close} stale={() => setStale(true)}/>}
   </div>

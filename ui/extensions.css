@@ -4,6 +4,8 @@
 .report-content article .row { flex-wrap: wrap; margin-top: 6px }
 .report-content p { margin: 4px 0 8px }
 .report-content + textarea { width: 100%; height: 90px }
+.pdf-download { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--ds-border-input,#d6deeb); color: var(--primary); border-radius: 8px; font-weight: 600; text-decoration: none }
+.pdf-download:hover { background: var(--ds-background-neutral-hovered,#eef2ff); text-decoration: underline }
 .report-content + textarea + div { margin-top: 10px }
 .heading p.row { flex-wrap: wrap }
 .heading p.row small { color: var(--muted); font-weight: 500 }
@@ -15,6 +17,15 @@
 .branches > *::after { content: ''; position: absolute; left: -17px; top: calc(50% - 1px); width: 16px; border-top: 2px solid var(--line) }
 .map-hidden { padding: 9px; color: var(--muted) }
 .customize { margin-top: 12px }
+.pager, .recovery { flex-wrap: wrap; gap: 8px; padding: 12px 16px }
+.pager { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums }
+.pager button { min-height: 32px; padding: 6px 10px; font-size: inherit }
+.recovery > div { flex: 1 1 230px; min-width: 0 }
+.recovery p { color: inherit; margin: 4px 0 0 }
+.progress-note { background: var(--ds-background-information,#eaf2ff); color: var(--ds-text-information,#174780); padding: 12px 16px; margin: 14px 0; border-radius: 9px }
+.progress-note span { margin-left: 6px }
+.scope .segments { gap: 2px }
+.scope .segments i { min-width: 0 }
 .builder { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 12px }
 .field-error { color: var(--ds-text-danger,#ac2430); display: block; margin-top: 5px }
 .modal input[aria-invalid=true] { border-color: var(--ds-text-danger,#ac2430) }

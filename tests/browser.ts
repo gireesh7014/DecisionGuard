@@ -1,6 +1,7 @@
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { strict as assert } from 'node:assert'
+import { exerciseTeam } from './teamBrowser'
 
 async function main() {
   const server = await createServer({ mode: 'preview-local', server: { host: '127.0.0.1', port: 0, hmr: false } })
@@ -8,6 +9,15 @@ async function main() {
   try {
     const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge', headless: true })
     try {
+      await exerciseTeam(browser, server.resolvedUrls!.local[0])
+      const full = await browser.newPage()
+      await full.goto(server.resolvedUrls!.local[0] + '?size=20')
+      await full.getByText('1–5 of 20',{exact:true}).waitFor()
+      await full.getByRole('button',{name:'Next',exact:true}).click()
+      await full.getByText('6–10 of 20',{exact:true}).waitFor()
+      await full.getByRole('button',{name:'Link issue',exact:true}).click()
+      await full.getByText('Try EXP-101 through EXP-120 with page ID 204.').waitFor()
+      await full.close()
       const p = await browser.newPage({ viewport: { width: 1360, height: 900 } })
       const errors: string[] = []
       p.on('pageerror', error => errors.push(error.message))

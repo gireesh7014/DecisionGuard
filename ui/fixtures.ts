@@ -54,7 +54,7 @@ export function sandbox() {
     origin,
     async issue(id) {
       const issue = issues.find(i => i.id === id || i.key === id)
-      if (!issue) throw new UserError('Choose a fictional issue from EXP-101 to EXP-104.')
+      if (!issue) throw new UserError('Choose a fictional issue from EXP-101 to ' + issues.at(-1)!.key + '.')
       return issue
     },
     async page(id) {
@@ -75,4 +75,13 @@ export function sandbox() {
     },
   }
   return { products, store, project, issues, source, flags, comments, records, entities }
+}
+
+export function addTestIssues(data: ReturnType<typeof sandbox>, count: number) {
+  const { issues, products } = data
+  for (let i = issues.length + 101; i <= 100 + count; i++) {
+    const base = issues[i % 2]
+    issues.push({ ...base, id: String(i), key: 'EXP-' + i, title: 'Export review ' + i,
+      url: products.origin + '/browse/EXP-' + i })
+  }
 }

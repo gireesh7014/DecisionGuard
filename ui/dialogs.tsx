@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, BookOpen, Check, Copy, ExternalLink, FileCheck2, FlaskConical, Link2, MessageSquareText, RefreshCw, X } from 'lucide-react'
 import { client } from '@client'
 import { RULE, FACT, sampleFact, sampleRule } from '../src/templates'
-import type { Board, Draft, Finding, Inspection, Receipt } from '../src/model'
+import { LIMIT, LINK_BATCH, type Board, type Draft, type Finding, type Inspection, type Receipt } from '../src/model'
 
 export function Dialog({ title, close, children, busy = false }: { title: string; close: () => void; children: ReactNode; busy?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -91,13 +91,13 @@ export function Guide({ board, rovo }: { board?: Board; rovo?: boolean }) {
     <Template key={example} name="Jira description" jira rows={[FACT, fact]} />
     <p>Paste into the description of a new issue. Keep the <strong>Implementation facts</strong> heading and field order. To try all four outcomes, create a separate issue for each example.</p>
     <h3>3. Link and scan</h3>
-    <p>On the project page, select <strong>Link issue</strong>. Enter up to four issue keys separated by commas and the published page URL. Select <strong>Find decisions</strong>, choose DATA-04 for these examples, then <strong>Save and scan</strong>. You need Edit Issues permission. Each issue can have one decision.</p>
-    {client.demo && <p className="notice">Local preview uses EXP-101 through EXP-104 and page ID 204. Changes reset on reload.</p>}
+    <p>On the project page, select <strong>Link issue</strong>. Enter up to {LINK_BATCH} issue keys separated by commas and the published page URL. Select <strong>Find decisions</strong>, choose DATA-04 for these examples, then <strong>Save and scan</strong>. You need Edit Issues permission. Each issue can have one decision.</p>
+    {client.demo && <p className="notice">Local preview uses EXP-101 through {client.demo.lastIssueKey} and page ID 204. Changes reset on reload.</p>}
   </>
 }
 
-export function LinkForm({ board, item, saved, close }: {
-  board: Board; item?: Finding; saved: (b: Board) => void; close: () => void
+export function LinkForm({ board, item, saved, close, unconfirmed }: {
+  board: Board; item?: Finding; saved: (b: Board) => void; close: () => void; unconfirmed: () => void
 }) {
   const [key, setKey] = useState(board.issueKey ?? item?.key ?? '')
   const [page, setPage] = useState(item?.pageId ?? '')
@@ -107,6 +107,7 @@ export function LinkForm({ board, item, saved, close }: {
   const [busy, setBusy] = useState(false)
   const existing = info?.issues.filter(issue => board.items.some(i => i.key === issue.key)).map(issue => issue.key)
   const multiple = !item && !board.issueKey
+  const excess = multiple && info ? board.total + info.issues.length - (existing?.length ?? 0) - LIMIT : 0
   const [confirmRemove, setConfirmRemove] = useState(false)
   const [refresh, setRefresh] = useState<Board>()
   const dismiss = () => refresh ? saved(refresh) : close()
@@ -120,13 +121,13 @@ export function LinkForm({ board, item, saved, close }: {
       setError((error as Error).message)
       // A transport failure can follow a committed write. Refresh before offering another edit.
       try { setRefresh(await client.call({ op: 'scan' }) as Board) }
-      catch { setError('Could not verify the current links. Close this dialog and rescan before editing.') }
+      catch { return unconfirmed() }
     }
     setInfo(undefined)
     setConfirmRemove(false)
   }
   async function submit() {
-    if (busy || refresh || confirmRemove) return
+    if (busy || refresh || confirmRemove || excess > 0) return
     setBusy(true)
     setError('')
     try {
@@ -142,8 +143,9 @@ export function LinkForm({ board, item, saved, close }: {
   }
   return <Dialog title={item ? 'Manage link' : 'Link issue'} close={dismiss} busy={busy}>
     <form aria-busy={busy} onSubmit={event => { event.preventDefault(); void submit() }}>
-      <p>{multiple ? 'Link up to four issues to one decision. Separate issue keys with commas.' : 'Choose one decision for this issue.'} Use a published Confluence page on the same site as {board.project.name}.</p>
-      {client.demo && <p className="notice">Try EXP-101, EXP-102, EXP-103 or EXP-104 with page ID 204.</p>}
+      <p>{multiple ? `Link up to ${LINK_BATCH} issues at once. Separate keys with commas. ${board.total} of ${LIMIT} project links used.` : 'Choose one decision for this issue.'} Use a published Confluence page on the same site as {board.project.name}.</p>
+      {excess > 0 && <p role="alert" className="error">Remove {excess} new selections or unlink existing issues to stay within {LIMIT} links.</p>}
+      {client.demo && <p className="notice">Try EXP-101 through {client.demo.lastIssueKey} with page ID 204.</p>}
       <label>Issue key{multiple ? 's' : ''}<input required disabled={busy || !multiple || !!refresh} value={key} placeholder={multiple ? 'EXP-101, EXP-102' : 'EXP-101'} onChange={e => { setKey(e.target.value); setInfo(undefined) }} /></label>
       <label>Confluence page URL or ID<input required disabled={busy || !!refresh} value={page} placeholder="Paste a page URL or numeric ID" onChange={e => { setPage(e.target.value); setInfo(undefined) }} /></label>
       {info && <>
@@ -164,7 +166,7 @@ export function LinkForm({ board, item, saved, close }: {
           finally { setBusy(false) }
         }}>{confirmRemove ? 'Confirm unlink' : 'Unlink issue'}</button>}
         {confirmRemove ? <button type="button" disabled={busy} onClick={() => setConfirmRemove(false)}>Cancel</button> :
-        <button className="primary" disabled={busy}>{busy ? 'Checking…' : info ? 'Save and scan' : 'Find decisions'}{info ? <Link2/> : <ArrowRight/>}</button>}
+        <button className="primary" disabled={busy || excess > 0}>{busy ? 'Checking…' : info ? 'Save and scan' : 'Find decisions'}{info ? <Link2/> : <ArrowRight/>}</button>}
       </footer>}
     </form>
   </Dialog>

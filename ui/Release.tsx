@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Copy, Printer, Sparkles } from 'lucide-react'
+import { Copy, Download, Sparkles } from 'lucide-react'
 import { client } from '@client'
 import { briefing, changeNotice, reportText } from '../src/briefing'
 import type { Board } from '../src/model'
@@ -40,6 +40,28 @@ export function useWatch(board: Board | undefined, paused: boolean, refresh: () 
     }
   }, [board, paused])
   return { notice, clear: () => notify('') }
+}
+
+function PdfDownload({ board }: { board: Board }) {
+  const [url, setUrl] = useState('')
+  const [failed, setFailed] = useState(false)
+  const [attempt, retry] = useState(0)
+  useEffect(() => {
+    let disposed = false, objectUrl = ''
+    setFailed(false)
+    setUrl('')
+    import('./reportPdf').then(module => module.reportPdf(board)).then(bytes => {
+      if (disposed) return
+      objectUrl = URL.createObjectURL(new Blob([new Uint8Array(bytes)], {type:'application/pdf'}))
+      setUrl(objectUrl)
+    }).catch(() => { if (!disposed) setFailed(true) })
+    return () => { disposed = true; if (objectUrl) URL.revokeObjectURL(objectUrl) }
+  }, [board,attempt])
+  if (failed) return <div><small role="alert">PDF unavailable. Copy the report or try again.</small>
+    <button onClick={() => retry(n => n+1)}>Retry PDF</button></div>
+  if (!url) return <small role="status">Preparing PDF…</small>
+  return <a className="pdf-download" href={url} download={'DecisionGuard-' + board.project.key + '-' + board.scanned.slice(0,10) + '.pdf'}>
+    <Download aria-hidden/>Download PDF</a>
 }
 
 export function ReleaseReport({ board, close, rovo }: { board: Board; close: () => void; rovo: boolean }) {
@@ -93,7 +115,7 @@ export function ReleaseReport({ board, close, rovo }: { board: Board; close: () 
     <div role="status">{feedback}</div>
     <footer>
       {rovo && anchor && <button className="rovo" disabled={opening} onClick={explain}><Sparkles/>Brief me with Rovo</button>}
-      {window.self === window.top && <button onClick={() => window.print()}><Printer/>Print / PDF</button>}
+      <PdfDownload board={board}/>
       <button className="primary" onClick={copy}><Copy/>Copy report</button>
     </footer>
   </Dialog>

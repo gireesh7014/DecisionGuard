@@ -284,7 +284,8 @@ test('batch linking validates every issue before changing the project list', asy
   await assert.rejects(guard.run(request), /EXP-103/)
   assert.equal((await guard.scan(false)).total, 0)
   products.permission = async () => true
-  await assert.rejects(guard.run({...request, key: key + ', EXP-105'}), /up to four/)
+  const tooMany = Array.from({length: 11}, (_, i) => 'EXP-' + (101 + i)).join(', ')
+  await assert.rejects(guard.run({...request, key: tooMany}), /up to 10/)
   const next = await guard.run(request) as Board
   assert.equal(next.total, 4)
   assert.equal(next.checked, 2)

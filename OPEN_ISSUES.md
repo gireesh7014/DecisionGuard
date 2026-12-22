@@ -1,5 +1,11 @@
 # Verification log · 22 December 2026
 
+## Local build with 20 linked issues
+
+Type checking, 50 automated tests, production and local builds, and the Edge browser suite passed. Two isolated browser sessions used a shared simulated store. Concurrent edits preserved the first committed change. Revoking one reviewer's simulated page access blocked an open correction. The full PDF contained 20 findings. The restricted PDF contained 20 unavailable entries with no issue keys, decision IDs, source links or previous plan values. The service tests also checked that concurrent submissions of the same correction produced one simulated Jira comment.
+
+This build has not been deployed. Hosted timing with 20 links, PDF downloads in Jira and permission changes between two real Atlassian users remain unverified. No shared demo records were edited.
+
 ## Development 2.6.0 and production 2.2.0
 
 Forge accepted both deployments using the same production bundle, permissions and schema. Both project-links indexes were ACTIVE. The existing development site still had Jira and Confluence connected. Forge listed zero production installations after deployment. No Jira or Confluence test data was changed during release.
@@ -108,7 +114,7 @@ Complete outstanding [live cutover checks](MIGRATION.md#development-deployment) 
 
 ## Operational limits
 
-- The four-issue cap remains in place until real invocation times are measured. The app uses two simultaneous issue reads and deduplicates page reads within a scan.
+- Measure full-project scan times in Forge before relying on the expanded limit. The local build scans up to 20 links, processes four issues at a time and deduplicates page reads within each scan. The last verified hosted build supports four links.
 - One linked decision per issue. No automatic requirement discovery, scheduled scans or inferred approvals. The installed app uses Confluence as its decision source. A second user's restricted view still needs verification.
 - Freshness is established on a read, preview or confirmation. An open screen can age. The final read and Jira write cannot be made atomic across products.
 - Unknown comment outcomes block automatic resubmission. The latest 100 visible comments are checked. An unresolved receipt requires human inspection. No automatic deletion of old scan and receipt keys on unlink.

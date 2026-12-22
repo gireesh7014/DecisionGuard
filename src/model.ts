@@ -1,6 +1,8 @@
 import type { Projection } from './impact'
 import type { Forecast, ForecastInput } from './forecast'
-export const LIMIT = 4
+export const LIMIT = 20
+export const LINK_BATCH = 10
+export const READ_CONCURRENCY = 4
 export const labels = {
   conflict: 'Conflict found',
   pass: 'No conflict found in supported checks',
@@ -61,6 +63,7 @@ export type Client = {
   theme?: () => Promise<void>
   rovo: () => Promise<boolean>
   demo?: {
+    lastIssueKey: string
     mutate: (change: string, key: string) => void
     value: (key: string) => string
     comments: (key: string) => string[]

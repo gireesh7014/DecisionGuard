@@ -12,7 +12,9 @@ A team approves a 30-day retention limit in Confluence. The Jira ticket still sa
 
 ## What DecisionGuard checks
 
-DecisionGuard is an Atlassian Forge app for engineering leads and reviewers. Use the **Jira project page** to compare up to four linked issues or the **issue panel** to inspect one ticket. Each issue links to one decision on a published Confluence page.
+DecisionGuard is an Atlassian Forge app for engineering leads and reviewers. Use the **Jira project page** to compare linked issues or the **issue panel** to inspect one ticket. Each issue links to one decision on a published Confluence page.
+
+The local build supports 20 linked issues per project, PDF downloads and improved recovery after connection failures. The last verified hosted releases (development 2.6.0 and production 2.2.0) still support four issues. See the [verification log](OPEN_ISSUES.md).
 
 - **Compare** a planned duration with an approved maximum, or a planned storage region with an approved list.
 - **Inspect** the matched rows, source links, page version and reason for each result. Missing values and unrelated subjects stay visible.
@@ -33,7 +35,7 @@ The checks use [structured tables](#create-a-decision-and-link-an-issue) and det
 
 - Opening DecisionGuard scans the linked records. With the view visible and idle, it checks on return and every 90 seconds. Repeated focus events are throttled for 10 seconds. Dialogs pause automatic checks. A changed source triggers a fresh recorded scan. A closed dashboard runs no background job.
 - **Preview limit change** shows a map of the proposed duration and its affected issues. Select a ticket to inspect it. Unchecked issues remain outside the projection.
-- **Generate release report** refreshes all links and opens a timestamped summary with coverage, corrections and source references. **Copy report** includes links and offers manual selection if clipboard access fails. The standalone local preview also supports printing. Share reports only with authorized recipients.
+- **Generate release report** refreshes all links and opens a timestamped summary with coverage, corrections and source references. **Download PDF** saves the report across all pages of findings. The browser generates the file locally and omits evidence for unavailable sources. **Copy report** offers manual selection if clipboard access fails. Share reports only with authorized recipients.
 - **Brief me with Rovo** uses a fresh project review on connected sites. The briefing may differ from a report if the sources have changed. A passing scan only covers the linked plans.
 
 ### Measure a review
@@ -53,6 +55,8 @@ npm run dev
 ```
 
 Open the local address printed by Vite. You should see **Local preview · Fictional data** and four linked issues. Changes live in memory. Refresh the page to reset everything, or press Ctrl+C in the terminal to stop the server. On Windows, see the [PowerShell shortcuts](#development) if your shell blocks npm scripts.
+
+Append `?size=20` to the local address to try a full project. Navigate through the four pages of findings, then select **Generate release report → Download PDF** to review all 20 issues. Use **Revoke page access** and rescan to see how unavailable records appear in a fresh report.
 
 ### Try the 14-day scenario
 
@@ -113,7 +117,7 @@ In the issue description, create a **Heading 2** named **Implementation facts**.
 
 ### 3. Link and scan
 
-In **DecisionGuard → Link issue**, enter the actual Jira key and the full Confluence page URL or numeric page ID. Select **Find decisions**, confirm the titles and page version, choose `DATA-04` and select **Save and scan**. The project page accepts up to four comma-separated keys from the same project. The issue panel accepts its current issue only.
+In **DecisionGuard → Link issue**, enter the actual Jira key and the full Confluence page URL or numeric page ID. Select **Find decisions**, confirm the titles and page version, choose `DATA-04` and select **Save and scan**. The local build accepts up to 10 comma-separated keys from one project per batch, up to 20 links in total. Each page displays five findings. Counts, reports and projections use the whole scan. The issue panel accepts its current issue only.
 
 A 90-day plan exceeds the 30-day limit by **60 days**. Select **Review correction** to inspect a draft. On a live site, **Post comment** adds the reviewed text to Jira under your name. Verify the audience first. You can skip the comment, update the Jira value to `30` and select **Scan issues** to verify the fix.
 
