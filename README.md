@@ -14,7 +14,7 @@ A team approves a 30-day retention limit in Confluence. The Jira ticket still sa
 
 DecisionGuard is an Atlassian Forge app for engineering leads and reviewers. Use the **Jira project page** to compare linked issues or the **issue panel** to inspect one ticket. Each issue links to one decision on a published Confluence page.
 
-The local build supports 20 linked issues per project, optional hourly monitoring, PDF downloads and improved recovery after connection failures. The last verified hosted releases (development 2.6.0 and production 2.2.0) still support four issues and only check while open. See the [verification log](OPEN_ISSUES.md).
+DecisionGuard supports 20 linked issues per project, optional hourly monitoring, PDF downloads and improved recovery after connection failures. See the [verification log](OPEN_ISSUES.md).
 
 - **Compare** a planned duration with an approved maximum, or a planned storage region with an approved list.
 - **Inspect** the matched rows, source links, page version and reason for each result. Missing values and unrelated subjects stay visible.
@@ -34,7 +34,7 @@ The checks use [structured tables](#create-a-decision-and-link-an-issue) and det
 ### Review a changing plan
 
 - Opening DecisionGuard scans the linked records. With the view visible and idle, it checks on return and every 90 seconds. Repeated focus events are throttled for 10 seconds. Dialogs pause this refresh. A changed source triggers a fresh recorded scan.
-- **Background monitoring** is off by default. Once this build is deployed, a Jira project administrator can select **Background monitoring → Enable hourly checks** to check linked records while the dashboard is closed. The next scheduled run reads the linked sources with the app's access. On return, a fresh scan verifies which observations match your current evidence. A matching conflict shows when the monitor first saw it. Use **Turn off monitoring** to stop future checks and remove the saved observation. Changes between checks can be missed. There are no automatic notifications or comments.
+- **Background monitoring** is off by default. A Jira project administrator can select **Background monitoring → Enable hourly checks** to check linked records while the dashboard is closed. The next scheduled run reads the linked sources with the app's access. On return, a fresh scan verifies which observations match your current evidence. A matching conflict shows when the monitor first saw it. Use **Turn off monitoring** to stop future checks and remove the saved observation. Changes between checks can be missed. There are no automatic notifications or comments.
 - **Preview limit change** shows a map of the proposed duration and its affected issues. Select a ticket to inspect it. Unchecked issues remain outside the projection.
 - **Generate release report** refreshes all links and opens a timestamped summary with coverage, corrections and source references. **Download PDF** saves the report across all pages of findings. The browser generates the file locally and omits evidence for unavailable sources. **Copy report** offers manual selection if clipboard access fails. Share reports only with authorized recipients.
 - **Brief me with Rovo** uses a fresh project review on connected sites. The briefing may differ from a report if the sources have changed. A passing scan only covers the linked plans.
@@ -120,7 +120,7 @@ In the issue description, create a **Heading 2** named **Implementation facts**.
 
 ### 3. Link and scan
 
-In **DecisionGuard → Link issue**, enter the actual Jira key and the full Confluence page URL or numeric page ID. Select **Find decisions**, confirm the titles and page version, choose `DATA-04` and select **Save and scan**. The local build accepts up to 10 comma-separated keys from one project per batch, up to 20 links in total. Each page displays five findings. Counts, reports and projections use the whole scan. The issue panel accepts its current issue only.
+In **DecisionGuard → Link issue**, enter the actual Jira key and the full Confluence page URL or numeric page ID. Select **Find decisions**, confirm the titles and page version, choose `DATA-04` and select **Save and scan**. The project page accepts up to 10 comma-separated keys from one project per batch, up to 20 links in total. Each page displays five findings. Counts, reports and projections use the whole scan. The issue panel accepts its current issue only.
 
 A 90-day plan exceeds the 30-day limit by **60 days**. Select **Review correction** to inspect a draft. On a live site, **Post comment** adds the reviewed text to Jira under your name. Verify the audience first. You can skip the comment, update the Jira value to `30` and select **Scan issues** to verify the fix.
 
@@ -304,7 +304,7 @@ Skip this section for the local preview or an installation via the judge link. D
 
 ## Project status and support
 
-DecisionGuard is a **Codegeist 2026 evaluation build** for software teams. **Production 2.2.0** and **development 2.6.0** use the same application code, including the impact map, automatic checks, interactive examples and release reports. An independent installation through the judge link still needs verification. See the [release evidence and deployment history](OPEN_ISSUES.md). The linked video is a local rehearsal.
+DecisionGuard is a **Codegeist 2026 evaluation build** for software teams. **Production 2.3.0** and **development 2.7.0** use the same application code, including the impact map, automatic checks, interactive examples and release reports. An independent installation through the judge link still needs verification. See the [release evidence and deployment history](OPEN_ISSUES.md). The linked video is a local rehearsal.
 
 - **Evaluation** · [Judge guide](JUDGES.md) · [Release review](RELEASE_REVIEW.md) · [Open checks and limitations](OPEN_ISSUES.md)
 - **Submission** · [Maintainer checklist](START_HERE.md) · [Recording script](DEMO_SCRIPT.md) · [Devpost draft](DEVPOST.md)

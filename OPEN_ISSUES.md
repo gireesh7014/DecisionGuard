@@ -1,16 +1,22 @@
 # Verification log · 22 December 2026
 
+## Development 2.7.0 and production 2.3.0
+
+Forge recorded successful deployments of commit `f86ba0d` at 07:35:27 UTC in development and 07:37:06 UTC in production. Both used the same production UI build, permissions and storage schema. Type checking, 55 tests, the Edge suite, the production build and Forge lint for both environments passed. Both `project-links` indexes were ACTIVE after deployment.
+
+The demo site remains up to date with Jira and Confluence in development. Production had zero installations before and after deployment. The release left the demo records and distribution settings unchanged. Hourly monitoring requires a project administrator to opt in. The judge installation link and live feature checks remain unverified.
+
 ## Local hourly monitoring
 
 The 55 automated tests, type check, Edge browser suite and both builds passed. The browser test closed both sessions before invoking the local worker. On reopening, the administrator matched 18 of 18 results. A reviewer without page access matched zero and could not disable monitoring. Separate simulated Forge tests exercised the scheduled handler, pagination, duplicate runs, a corrupt project, app-only reads and admin permission checks.
 
-The scheduled trigger has not run on a live installation. After deployment, verify the first scheduled timestamp on an opted-in test project with the dashboard closed between visits. Check app access to both products and verify the first-seen time against a changed plan. Confirm a restricted account cannot see the observation and that disabling monitoring stops further project checks.
+The scheduled worker has not been verified on a live project. Verify the first scheduled timestamp on an opted-in test project with the dashboard closed between visits. Check app access to both products and verify the first-seen time against a changed plan. Confirm a restricted account cannot see the observation and that disabling monitoring stops further project checks.
 
 ## Local build with 20 linked issues
 
 Type checking, 50 automated tests, production and local builds, and the Edge browser suite passed. Two isolated browser sessions used a shared simulated store. Concurrent edits preserved the first committed change. Revoking one reviewer's simulated page access blocked an open correction. The full PDF contained 20 findings. The restricted PDF contained 20 unavailable entries with no issue keys, decision IDs, source links or previous plan values. The service tests also checked that concurrent submissions of the same correction produced one simulated Jira comment.
 
-This build has not been deployed. Hosted timing with 20 links, PDF downloads in Jira and permission changes between two real Atlassian users remain unverified. No shared demo records were edited.
+Hosted timing with 20 links, PDF downloads in Jira and permission changes between two real Atlassian users remain unverified. No shared demo records were edited.
 
 ## Development 2.6.0 and production 2.2.0
 
@@ -120,8 +126,8 @@ Complete outstanding [live cutover checks](MIGRATION.md#development-deployment) 
 
 ## Operational limits
 
-- Measure full-project scan times in Forge before relying on the expanded limit. The local build scans up to 20 links, processes four issues at a time and deduplicates page reads within each scan. The last verified hosted build supports four links.
-- One linked decision per issue. No automatic requirement discovery or inferred approvals. Hourly checks are optional in the local build. A second user's restricted view still needs verification on a hosted site.
+- Measure full-project scan times in Forge before relying on the expanded limit. DecisionGuard scans up to 20 links, processes four issues at a time and deduplicates page reads within each scan.
+- One linked decision per issue. No automatic requirement discovery or inferred approvals. Hourly checks are off by default. A second user's restricted view still needs verification on a hosted site.
 - Freshness is established on a read, preview or confirmation. An open screen can age. The final read and Jira write cannot be made atomic across products.
 - Unknown comment outcomes block automatic resubmission. The latest 100 visible comments are checked. An unresolved receipt requires human inspection. No automatic deletion of old scan and receipt keys on unlink.
 - Use fictional material for the public demo. The app retains account IDs in posting records and can retain source excerpts. The [privacy policy](PRIVACY.md) describes this behavior. Personal data reporting and erasure handling remain open work under [Atlassian's privacy guidance](https://developer.atlassian.com/platform/forge/user-privacy-guidelines/).

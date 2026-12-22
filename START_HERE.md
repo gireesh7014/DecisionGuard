@@ -1,6 +1,6 @@
 # DecisionGuard · From deployment to Devpost
 
-Production 2.2.0 and development 2.6.0 are deployed. Start with [the judge installation link](#1-check-the-judge-installation-link). Use your own Atlassian account. Never send your API token, password or one-time codes.
+Production 2.3.0 and development 2.7.0 are deployed. Start with [the judge installation link](#1-check-the-judge-installation-link). Use your own Atlassian account. Never send your API token, password or one-time codes.
 
 ## Production handoff for future releases
 
@@ -50,7 +50,7 @@ The existing development project already contains the four examples. Preserve it
 
 - [x] Confirm a hosted transaction and a real Analyst invocation. On 21 December at 18:21:58 UTC, development 2.4.0 logged `preview-limit-change same` after the evaluator opened the 7-day preview. For a new take, run `.\decisionguard.cmd forge logs -e development --since 10m | Select-String 'DecisionGuard Rovo action completed'`. Keep invocation IDs private. Verify citations, the two compared issues and two exclusions on screen.
 - [ ] Run the [two-editor test](MIGRATION.md#development-deployment) and record the date, version, role and observed result. In an isolated project use a second authorized tester with Jira access and no access to the decision page. Expect unavailable evidence without cached decision text. Check that blocked writes leave Jira activity unchanged.
-- [x] Deploy production 2.2.0 and confirm the project-links index is ACTIVE. Test the installation link separately.
+- [x] Deploy production 2.3.0 and confirm the project-links index is ACTIVE. Test the installation link separately.
 
 ## 3. Confirm access for an outside judge
 

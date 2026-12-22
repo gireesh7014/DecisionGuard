@@ -11,3 +11,4 @@ security-audit-artifacts/
 .DS_Store
 .docx
 /Conversation.docx
+.env
