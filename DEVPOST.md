@@ -32,7 +32,7 @@ DecisionGuard brings a focused decision review into Jira. Link an issue to an ap
 
 The lead can also ask what would happen if the limit dropped to 14 days. The preview identifies a second ticket that would newly conflict. Nothing is published. A reviewer can save the forecast. When the new limit is published, the next scan checks whether the same tickets actually conflict. If Jira plans or access have changed, DecisionGuard explains why the comparison is inconclusive.
 
-The readiness summary separates confirmed conflicts from gaps in coverage. Decision history shows changes observed on scans, and the optional Analyst can explain a finding or summarize the linked work. A read-only sample workspace lets reviewers try five scenarios, including storage regions and equivalent durations in hours and days.
+The open dashboard checks for updates on return and every 90 seconds while visible and idle. A proposed limit maps to individual tickets, including those we could not compare. The release report puts conflicts first and links back to the evidence. Rovo can recheck the sources for a fresh briefing. A guided form builds matching Jira and Confluence tables. Five fictional examples let reviewers change values, test a correction and compare manual and assisted review times without editing site data.
 
 DecisionGuard shows the complete Jira comment before posting. If the evidence changes during review, it blocks the draft. A human updates the Jira fact and a fresh comparison verifies the correction.
 
@@ -48,7 +48,7 @@ The difficult case is a moving target. A page version can change because someone
 
 In our Jira and Confluence development site we tested four fictional tickets. Two had comparable facts. The preview predicted that tightening the limit from 30 to 14 days would raise conflicts from one to two. We published the change and the next scan found exactly those two conflicts. DecisionGuard blocked the old correction draft. After we updated the 90-day Jira fact to 14 days, the rescan verified that correction and kept the other conflict open.
 
-This measures agreement between the documented plan and the approved rule. A release owner still needs to verify the running system. A future pilot could measure time spent reviewing a rule change and the number of outdated plans caught before release.
+In a separate local regression test we generated 30 policy changes, each with one plan an hour above the proposed limit and one an hour below. In all 30 cases the forecast identified the exact ticket that conflicted on rescan. The missing value and unrelated subject stayed excluded each time. These synthetic checks measure consistency between documented plans and rules. A release owner still needs to verify the running system. We have not measured time savings with human reviewers.
 
 ## Optional Best Agents write-up
 

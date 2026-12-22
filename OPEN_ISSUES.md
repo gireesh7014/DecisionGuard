@@ -1,5 +1,30 @@
 # Verification log · 22 December 2026
 
+## Development 2.6.0 and production 2.2.0
+
+Forge accepted both deployments using the same production bundle, permissions and schema. Both project-links indexes were ACTIVE. The existing development site still had Jira and Confluence connected. Forge listed zero production installations after deployment. No Jira or Confluence test data was changed during release.
+
+TypeScript, 45 automated tests, the production and local builds, Edge browser flows and Forge lint passed. A local test generated 30 limit changes with plans one hour above and below each proposed maximum. All 30 previews identified the exact issue that conflicted after the simulated publication. Each case excluded an unrelated subject and an incomplete plan.
+
+The Edge suite exercised the decision map, changing sample values, verifying a simulated correction, custom tables, report copying, automatic refresh after a simulated source edit and Rovo routing with a simulated host. Verify the new briefing and automatic refresh in the installed Jira app. The independent judge installation and two-editor exercise are still open.
+
+### Automated timing exercise
+
+The browser read the visible values or labels, selected the corresponding ticket and repeated the exercise in the opposite order. Opening the local page through reaching the exercise took 1.46 seconds. Both modes answered all three questions correctly on both runs.
+
+| First mode | Manual values | DecisionGuard findings |
+| --- | ---: | ---: |
+| Manual | 0.24 s | 0.20 s |
+| DecisionGuard | 0.13 s | 0.19 s |
+
+These timings reflect Playwright and browser scheduling. The faster mode changed between runs. No human speed or business savings claim follows from this test. To repeat it with Node 24 on PATH, build the local preview with `npm run build:preview`, serve it with `npx vite preview --mode preview-local --outDir ../preview --host 127.0.0.1 --port 4183 --strictPort`, then run `npx tsx tests/timed-review.ts` in another terminal. The script saves screenshots and JSON in `.artifacts`.
+
+## Production 2.1.0
+
+On 22 December 2026 at 04:34:57 UTC, Forge recorded a successful production deployment from `8be2f80` after the contributor received production access. The application code and manifest match development 2.5.0. TypeScript, all 40 automated tests, the Vite production build, the Edge browser checks and production lint passed.
+
+Forge reported zero production installations before and after deployment. The default `project-links` index was ACTIVE. No site was installed or upgraded. The independent Jira and Confluence installation, hosted forecast verification and two-editor test remain open. See [the handoff](START_HERE.md).
+
 ## Development 2.5.0
 
 The application source at `d45ca1e` passed the TypeScript check, 40 automated tests, production bundle build and development lint. Forge deployed development 2.5.0. Jira and Confluence remained connected at major 2 with an active project-links index. Production lint still returned Permission denied, and production was left unchanged.

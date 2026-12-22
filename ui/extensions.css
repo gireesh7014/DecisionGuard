@@ -1,0 +1,41 @@
+.report-content { overflow-wrap: anywhere; padding: 16px; border-radius: 10px; border: 1px solid var(--line) }
+.report-content .between { flex-wrap: wrap }
+.report-content article { padding: 10px 0; border-top: 1px solid var(--line); break-inside: avoid }
+.report-content article .row { flex-wrap: wrap; margin-top: 6px }
+.report-content p { margin: 4px 0 8px }
+.report-content + textarea { width: 100%; height: 90px }
+.report-content + textarea + div { margin-top: 10px }
+.heading p.row { flex-wrap: wrap }
+.heading p.row small { color: var(--muted); font-weight: 500 }
+.map-root { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; color: var(--primary); font-weight: 600 }
+.branches { display: grid; padding-left: 24px; margin-bottom: 12px }
+.branches > * { position: relative; margin: 9px 0 0 }
+.branches > *::before { content: ''; position: absolute; left: -17px; top: -11px; bottom: -1px; border-left: 2px solid var(--line) }
+.branches > *:last-child::before { bottom: 50% }
+.branches > *::after { content: ''; position: absolute; left: -17px; top: calc(50% - 1px); width: 16px; border-top: 2px solid var(--line) }
+.map-hidden { padding: 9px; color: var(--muted) }
+.customize { margin-top: 12px }
+.builder { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 12px }
+.field-error { color: var(--ds-text-danger,#ac2430); display: block; margin-top: 5px }
+.modal input[aria-invalid=true] { border-color: var(--ds-text-danger,#ac2430) }
+.sample-actions { margin-block: 14px; flex-wrap: wrap }
+.sample-actions button { min-height: 32px; padding-block: 5px }
+.experiment { margin: 12px 0; padding-top: 4px; border-block: 1px solid var(--line); padding-bottom: 16px }
+.trial-results { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 12px; font-variant-numeric: tabular-nums }
+.trial-option { width: 100%; justify-content: space-between; flex-wrap: wrap; margin-block: 8px }
+.trial-option span:last-child { font-size: 13px }
+.trial-results p { margin-block: 5px }
+@media(max-width: 400px) { .builder { grid-template-columns: minmax(0,1fr) } }
+.impact-row .badge { white-space: normal }
+.impact-map .impact-row { gap: 8px; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto auto }
+@media (max-width: 460px) {
+  .impact-map .impact-row { grid-template-columns: minmax(0,1fr) auto }
+  .impact-row span:nth-child(2) { text-align: right }
+}
+@media print {
+  body:has(.report-content) :is(.nav, main, .modal > :not(.report-content)) { display: none }
+  dialog:has(.report-content) { position: static; display: block; max-height: none; width: 100%; overflow: visible; box-shadow: none }
+  dialog::backdrop { background: transparent }
+  .report-content { background: white; color: black; font-size: 11pt }
+  .report-content article .row { display: none }
+}

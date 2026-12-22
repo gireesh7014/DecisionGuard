@@ -1,11 +1,11 @@
 # DecisionGuard release review · 22 December 2026
 
-**Readiness** · Development 2.5.0 is deployed. Production remains at 2.0.0. The [verification log](OPEN_ISSUES.md) separates the earlier live flow from the latest tests and deployment. Follow the [release handoff](START_HERE.md).
+**Readiness** · Production 2.2.0 and development 2.6.0 are deployed. Independent judge installation remains unverified. See the [verification log](OPEN_ISSUES.md) and [release handoff](START_HERE.md).
 
 | Priority | Source | Finding | Action |
 | --- | --- | --- | --- |
 | Pending | Forecast and history | The end-to-end browser test verified the predicted set and retained its earlier verification after a correction. | Repeat on an isolated hosted project before recording the verification flow. |
-| Critical | Production lint and installation list | The account cannot upload a production manifest for validation. No production installations were listed. | A Deployer or Admin should validate this source and deploy after the remaining live checks. |
+| Verified | Production deployment | Forge deployed 2.2.0 with the existing scopes and schema. | Use the current installation link for the independent test. |
 | Critical | Distribution | Independent installation and the public demo are unverified. | Check the existing Sharing link on a second site. Record the installed app. |
 | Verified | Agent and resolver | Development 2.4.0 logged get-decision-evidence and preview-limit-change. The preview comparison returned same. | Show the response and citations in the video. |
 | High | Storage and permissions | Two simulated users passed. A real second user has yet to exercise restricted reads and stale edits. | Use an isolated project with two authorized testers. |

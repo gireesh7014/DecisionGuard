@@ -20,6 +20,6 @@ export function evidencePrompt(key: string, question: Question = 'explain') {
     draft: `Draft a correction for ${issue} using the latest approved decision. Cite both sources and leave it for my review.`,
     changes: `What changed in the latest comparison for ${issue}? Use only recorded changes, cite the sources and tell me when there is no verified change.`,
     priority: `Which linked issues in the project containing ${issue} need attention first? List confirmed conflicts first, then gaps in coverage. Cite each available source.`,
-    summary: `Summarize the release review for the project containing ${issue}. Give the linked scope, checked and unchecked counts, confirmed conflicts and next steps with source links.`,
+    summary: `Prepare a release briefing for the project containing ${issue}. Recheck linked plans now. Show coverage, confirmed conflicts with exact corrections, unchecked work and remaining uncertainty. Cite each available source. Do not approve the release.`,
   }[question]
 }

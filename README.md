@@ -25,9 +25,20 @@ DecisionGuard is an Atlassian Forge app for engineering leads and reviewers. Use
 
 ### Explore without configuring a site
 
-Open **Setup guide → Explore sample workspace**. Five read-only scenarios use the same table parser and comparison logic as live checks. Compare 720 hours with a 30-day backup limit, inspect a disallowed storage region, or review a missing duration. Choose **Set up this example** to copy the selected tables into your own test records. You control publication and linking.
+Open **Setup guide → Explore sample workspace**. Five fictional scenarios use the live comparison logic. Choose **Experiment with values** to change a rule or plan, preview the result, simulate a correction and verify it. Reset or switch examples to discard the changes. **Set up this example → Customize tables** creates matching editable tables from the original preset. You control publication and linking.
 
-The checks use [structured tables](#create-a-decision-and-link-an-issue) and deterministic comparisons. [Rovo](#ask-decisionguard-analyst) is optional. Scans run on demand. The app does not discover links, interpret free-form requirements or inspect application code.
+The checks use [structured tables](#create-a-decision-and-link-an-issue) and deterministic comparisons. [Rovo](#ask-decisionguard-analyst) is optional. The app does not discover links, interpret free-form requirements or inspect application code.
+
+### Review a changing plan
+
+- Opening DecisionGuard scans the linked records. With the view visible and idle, it checks on return and every 90 seconds. Repeated focus events are throttled for 10 seconds. Dialogs pause automatic checks. A changed source triggers a fresh recorded scan. A closed dashboard runs no background job.
+- **Preview limit change** shows a map of the proposed duration and its affected issues. Select a ticket to inspect it. Unchecked issues remain outside the projection.
+- **Generate release report** refreshes all links and opens a timestamped summary with coverage, corrections and source references. **Copy report** includes links and offers manual selection if clipboard access fails. The standalone local preview also supports printing. Share reports only with authorized recipients.
+- **Brief me with Rovo** uses a fresh project review on connected sites. The briefing may differ from a report if the sources have changed. A passing scan only covers the linked plans.
+
+### Measure a review
+
+In the sample workspace select **Try a timed review**. Compare the same three tasks on two matched sets of fictional plans, once from raw values and once with computed findings. Alternate which mode runs first across testers. Record the order, time per task, total time and correct answers out of three before closing the exercise. Measure installation and setup separately. No trial responses leave the browser. Report the number of testers, errors and individual results alongside any timing comparison. The exercise measures reading and choosing a ticket on preloaded records. It cannot establish production time savings.
 
 ## Run locally
 
@@ -286,7 +297,7 @@ Skip this section for the local preview or an installation via the judge link. D
 
 ## Project status and support
 
-DecisionGuard is a **Codegeist 2026 evaluation build** for software teams. **Development 2.5.0** includes personal forecasts, decision history, readiness filters, guided setup and contextual Rovo questions. The judge link still serves **production 2.0.0**. See the [release evidence and deployment history](OPEN_ISSUES.md). The linked video is a local rehearsal.
+DecisionGuard is a **Codegeist 2026 evaluation build** for software teams. **Production 2.2.0** and **development 2.6.0** use the same application code, including the impact map, automatic checks, interactive examples and release reports. An independent installation through the judge link still needs verification. See the [release evidence and deployment history](OPEN_ISSUES.md). The linked video is a local rehearsal.
 
 - **Evaluation** · [Judge guide](JUDGES.md) · [Release review](RELEASE_REVIEW.md) · [Open checks and limitations](OPEN_ISSUES.md)
 - **Submission** · [Maintainer checklist](START_HERE.md) · [Recording script](DEMO_SCRIPT.md) · [Devpost draft](DEVPOST.md)

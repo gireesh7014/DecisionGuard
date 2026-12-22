@@ -5,7 +5,7 @@ import type { Board, Finding, Milestone, Question, Timeline } from '../src/model
 import { Dialog } from './dialogs'
 
 type FilterProps = { board: Board; busy: boolean; filterBy: (value: string) => void }
-export function Readiness({ board, busy, filterBy }: FilterProps) {
+export function Readiness({ board, busy, filterBy, report }: FilterProps & { report: () => void }) {
   const conflicts = board.items.filter(i => i.status === 'conflict').length
   const review = board.unchecked > 0 || board.truncated > 0
   const Icon = conflicts ? AlertTriangle : review ? CircleHelp : CheckCircle2
@@ -25,6 +25,7 @@ export function Readiness({ board, busy, filterBy }: FilterProps) {
         Review {conflicts} {conflicts === 1 ? 'conflict' : 'conflicts'}<ArrowRight/></button>}
       {review && <button className="text muted" onClick={() => filterBy('unchecked')} disabled={busy}>View unchecked issues</button>}
       {!review && !conflicts && <small>Applies only to the linked plans.</small>}
+      <button className="text" disabled={busy} onClick={report}>Generate release report<ArrowRight/></button>
     </div>
   </section>
 }

@@ -11,7 +11,9 @@ import { Dialog, Guide, LinkForm, Review, SetupStatus, Simulation } from './dial
 import { Impact } from './Impact'
 import { Analyst, ForecastResult, HistoryDialog, Readiness } from './ReviewTools'
 import { GettingStarted, SampleWorkspace } from './Onboarding'
+import { ReleaseReport, useWatch } from './Release'
 import './style.css'
+import './extensions.css'
 
 const icons = { conflict: AlertTriangle, pass: CheckCircle2, review: CircleHelp, unrelated: CircleDashed, unavailable: CloudOff }
 const short = { conflict: 'Conflict', pass: 'Matches rule', review: 'Needs review', unrelated: 'No match', unavailable: 'Unavailable' }
@@ -137,13 +139,23 @@ function App() {
       if (invalidate) setStale(true)
     } finally { setBusy(false) }
   }
-  function scan() {
+  function refresh(report = false, automatic = false) {
     close()
     void run(async () => {
-      try { saved(await client.call({ op: 'scan' }) as Board) }
+      try {
+        const next = await client.call({ op: 'scan' }) as Board
+        if (automatic) update(next)
+        else saved(next)
+        if (report && next.total) show('report')
+      }
       catch (error) { update(undefined); throw error }
     }, true)
   }
+  function scan() { watch.clear(); refresh() }
+  const watch = useWatch(board, !!modal || stale || busy, () => refresh(false, true), () => {
+    update(undefined)
+    setError('Automatic check failed. Retry to verify access and refresh your results.')
+  })
   useEffect(() => {
     scan()
     client.theme?.().catch(() => { /* The base palette works outside a themed host. */ })
@@ -177,7 +189,8 @@ function App() {
     <main className="container" aria-busy={busy}>
       <div className="between heading">
         <div><h1>{panel ? 'Decision check' : 'Decision checks'}</h1>
-          {board?.total ? <p className="row"><Clock3/>{stale ? 'Previous scan' : 'Last scanned'} at {time(board.scanned)}</p> :
+          {board?.total ? <p className="row"><Clock3/>{stale ? 'Previous scan' : 'Last scanned'} at {time(board.scanned)}
+            {!stale && !panel && <small title="Checks on return and every 90 seconds while visible. Pauses during dialogs.">Auto-check on</small>}</p> :
             <p>Compare Jira plans with approved Confluence decisions.</p>}
         </div>
         <div className="row">
@@ -187,6 +200,8 @@ function App() {
       </div>
       {error && <div role="alert" className="error between">{error}<button disabled={busy} onClick={scan}>Retry</button></div>}
       {board?.linkNotice && <div role="alert" className="notice">{board.linkNotice}</div>}
+      {board && !busy && !stale && watch.notice && <div role="status" className="notice between">
+        <span>{watch.notice} Results refreshed.</span><button className="text" onClick={watch.clear}>Dismiss</button></div>}
       {stale && board && <div role="status" className="notice between"><span>Previous results may be out of date. Rescan before acting.</span><button onClick={scan} disabled={busy}>Rescan</button></div>}
       {!board && busy && <div role="status" className="loading">Reading linked sources…<i/><i/><i/></div>}
       {board && !board.total && <section className="card empty">
@@ -199,7 +214,7 @@ function App() {
       </section>}
       {board && board.total > 0 && <>
         {!panel && <>
-          {!stale && <Readiness board={board} busy={busy} filterBy={filterBy}/>}
+          {!stale && <Readiness board={board} busy={busy} filterBy={filterBy} report={() => { watch.clear(); refresh(true) }}/>}
           {!stale && board.forecast && <ForecastResult key={board.scanned} board={board} busy={busy}
             clear={() => run(async () => saved(await client.call({ op: 'clearForecast' }) as Board), true)}/>}
           <Stats board={board} filter={filter} filterBy={filterBy} busy={busy}/>
@@ -242,6 +257,7 @@ function App() {
       <Guide board={board} rovo={rovo}/></Dialog>}
     {modal === 'start' && <GettingStarted initial={preset} close={close} link={() => show('link')}/>}
     {modal === 'sample' && <SampleWorkspace close={close} start={start}/>}
+    {modal === 'report' && board && <ReleaseReport board={board} close={close} rovo={!!rovo}/>}
     {modal === 'history' && item && <HistoryDialog item={item} close={close}/>}
     {modal === 'analyst' && item && <Analyst item={item} panel={panel} close={close} impact={() => show('impact')}/>}
     {modal === 'impact' && board && item && <Impact saved={saved} rovo={!!rovo} board={board} item={item} close={close} inspect={key => {

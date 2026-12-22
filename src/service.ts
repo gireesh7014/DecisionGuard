@@ -289,6 +289,7 @@ export class Guard {
   async run(request: RequestData): Promise<Output> {
     switch (request.op) {
       case 'scan': return this.scan(true)
+      case 'watch': return this.scan(false)
       case 'timeline': return this.timeline(request.issueId, request.fingerprint)
       case 'forecast':
       case 'clearForecast': {

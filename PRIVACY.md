@@ -10,6 +10,8 @@ DecisionGuard uses the signed-in user's permissions to read the Jira project, se
 
 To verify delivery, DecisionGuard reads a known comment or checks up to 100 recent comments visible to you. It compares the author account ID and a fingerprint of the comment text to the original posting record.
 
+While the dashboard is open and visible, DecisionGuard rechecks linked sources periodically and on return. Changes can trigger a recorded scan with your current access. Release reports can include source links and decision values. Copy reports only to authorized recipients. Sample edits and timed exercise results stay in the browser until the exercise is closed or reset.
+
 ## What the app saves
 
 DecisionGuard uses Atlassian Forge storage for each installation. It saves the following data.

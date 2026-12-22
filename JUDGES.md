@@ -1,12 +1,14 @@
 # Test DecisionGuard on your site
 
-**Can you spot the ticket a tighter limit would break?** Start with a 30-day Confluence decision and four fictional Jira tickets. Preview 14 days, then publish the change to check the prediction. The first four steps of the [walkthrough](#walkthrough) require no Jira comments. The current production build labels a pass **Within limit**. The updated development build labels it **Matches rule**.
+**Can you spot the ticket a tighter limit would break?** Start with a 30-day Confluence decision and four fictional Jira tickets. Preview 14 days, then publish the change to check the prediction. The first four steps of the [walkthrough](#walkthrough) require no Jira comments. A ticket that meets the approved limit shows **Matches rule**.
 
 Use the installation link supplied with the Devpost entry. To copy all five tables, open the [interactive guide file](demo/Judge-guide.html) on GitHub, select **Download raw file** and open the downloaded file in your browser. You can also use the [two-page PDF](demo/Judge-guide.pdf) or the tables below.
 
 ## Quick tour on the updated build
 
-From a new project choose **Explore sample workspace**. From a populated project open **Setup guide** first. Choose **Database backups** to verify 720 hours equals 30 days. Choose **Data residency** to see a plan outside the allowed regions. The five examples are independent and read-only. Use **Set up this example** for copyable templates or close the sample and follow the live test below.
+From a new project choose **Explore sample workspace**. From a populated project open **Setup guide** first. Choose **Database backups → Experiment with values**. A 720-hour plan meets the 30-day limit. Change it to 721 hours, select **Preview impact**, then **Simulate correction → Verify correction**. Try **Data residency** to check a region, or **Try a timed review** to compare manual and assisted review. These exercises use fictional data and leave your site unchanged.
+
+To generate your own pair of tables, choose **Set up this example → Customize tables**. For a live test, follow the steps below. In the project view, **Generate release report** refreshes the evidence and lets you copy the result or request a fresh Rovo briefing. Automatic checks run while the dashboard is visible with dialogs closed. Use **Scan issues** for an immediate refresh.
 
 ## Prepare a test area
 

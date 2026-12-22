@@ -15,6 +15,10 @@ Use this take on the current development project. Keep the existing comment, pub
 
 Suggested YouTube title **DecisionGuard | Preview a decision change and verify a fix in Jira**. Suggested description “A live walkthrough of DecisionGuard for Codegeist 2026. We compare a published Confluence rule with Jira plans, preview the impact of a tighter limit and verify a corrected plan using fictional records.”
 
+### Optional closing shot · 20 seconds
+
+Open **Generate release report** after correcting the ticket. Point to the two unchecked issues and the remaining action. Say “This report shows what we can verify and what still needs someone to look at it.” If you want to demonstrate **Brief me with Rovo**, wait for the actual response and check the source citations before recording. Keep any signed installation link off screen.
+
 ## Alternative take in an isolated project · 4 minutes 20 seconds
 
 Record the deployed app on a test site. Prepare the [four fictional records](JUDGES.md) and open Jira, Confluence and DecisionGuard in adjacent tabs. Start with all four issue keys copied and the page ID handy. Keep notifications and credentials off screen. Rehearse the real Rovo tool calls and allow time for consent before recording. If the agent is unavailable, keep the limit preview and omit the agent segment and bonus claim. The [narrated rehearsal](demo/DecisionGuard-preview.mp4) illustrates the story with local fixtures. Record the submission on Forge.

@@ -42,7 +42,7 @@ export type Inspection = { issues: {key: string; title: string}[]; page: string;
 export type Draft = { operation: string; text: string; fingerprint: string; issueId: string }
 export type Receipt = { operation: string; commentId?: string; url?: string; uncertain?: boolean }
 export type RequestData =
-  | { op: 'scan' }
+  | { op: 'scan' | 'watch' }
   | { op: 'forecast' } & ForecastInput
   | { op: 'clearForecast' }
   | { op: 'timeline'; issueId: string; fingerprint: string }

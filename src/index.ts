@@ -1,5 +1,6 @@
 import Resolver from '@forge/resolver'
 import { Guard } from './service'
+import { briefing } from './briefing'
 import { atlassian, getProject, storage } from './forge'
 import { labels, message, UserError, type RequestData } from './model'
 import { issueKey, numeric } from './validation'
@@ -53,6 +54,7 @@ async function action(kind: 'project' | 'issue' | 'draft' | 'impact', input: Inp
             : 'Hypothetical only. No decision or issue was changed. Cite only the projected comparisons.'
           : 'Read only. No changes made.',
         draft, projection, displayedScan: comparison,
+        briefing: kind === 'project' ? briefing(board) : undefined,
         // A projection carries its own scoped records and citations.
         findings: projection ? [] : board.items.map(f => ({
           issueKey: f.key, issueUrl: f.issueUrl, pageUrl: f.pageUrl, version: f.version, decisionId: f.decisionId,

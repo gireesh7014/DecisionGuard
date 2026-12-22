@@ -6,6 +6,7 @@ import { forecastReference } from '../src/forecast'
 import { projectLimit } from '../src/impact'
 import { type Board, type Finding, message } from '../src/model'
 import { Dialog } from './dialogs'
+import { ImpactMap } from './ImpactMap'
 
 export function Impact({board, item, close, inspect, rovo, saved}: {
   saved: (board: Board) => void
@@ -66,11 +67,7 @@ export function Impact({board, item, close, inspect, rovo, saved}: {
         <div><small>Projected conflicts</small><strong>{result.after}</strong></div>
       </div>
       <p><strong>{result.newlyAffected.length} new {result.newlyAffected.length === 1 ? 'conflict' : 'conflicts'}</strong> · {result.checked} compared · {result.excluded} excluded</p>
-      {result.comparisons.map(row => <button key={row.key} disabled={busy} className="impact-row" onClick={() => inspect(row.key)}>
-        <span>{row.key}</span><span>{row.planned}</span>
-        <span className={'badge ' + (row.after ? 'conflict' : 'pass')}>{row.effect}</span>
-        <ArrowRight/>
-      </button>)}
+      <ImpactMap board={board} result={result} inspect={inspect} busy={busy}/>
       {!!result.excluded && <small>Excludes issues without a completed check against this exact decision.</small>}
     </div>}
     <div className="proposal-agent">

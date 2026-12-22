@@ -14,6 +14,12 @@ export function hours(value: string, unit: string) {
   if (typeof multiplier === 'number') return Math.round(Number(value) * 1000) * multiplier / 1000
 }
 
+export const regionCode = /^[a-z]{2}(?:-[a-z0-9]+){0,4}$/i
+export function allowedList(maximum: string) {
+  const values = maximum.split(',').map(v => v.trim().toLowerCase())
+  if (values.every(v => regionCode.test(v)) && new Set(values).size === values.length) return values
+}
+
 export async function compare(issue: Issue, page: Page, decisionId: string): Promise<Comparison> {
   const pick = (r: Row) => !r.reliableId || r.cells[0] === decisionId
   const rules = rows(page.doc, 'confluence').filter(pick)
@@ -37,10 +43,9 @@ export async function compare(issue: Issue, page: Page, decisionId: string): Pro
   if (status.toLowerCase() !== 'approved') return finish('review', 'This decision is not approved.')
   if (!token.test(subject) || !token.test(attribute)) return finish('review', 'Give the decision one unambiguous subject and attribute.')
   const limit = hours(maximum, unit)
-  const region = /^[a-z]{2}(?:-[a-z0-9]+){0,4}$/i
   if (operator === 'in' && unit === 'region' && attribute === 'storage_region') {
-    const values = maximum.split(',').map(v => v.trim().toLowerCase())
-    if (values.some(v => !region.test(v)) || new Set(values).size !== values.length) {
+    const values = allowedList(maximum)
+    if (!values) {
       return finish('review', 'Specify distinct, comma-separated region codes.')
     }
     allowedRegions = values
@@ -56,7 +61,7 @@ export async function compare(issue: Issue, page: Page, decisionId: string): Pro
     return finish('unrelated', 'The Jira subject or attribute differs from the decision. No comparison applies.', limit)
   }
   if (allowedRegions) {
-    if (plannedUnit !== 'region' || !region.test(value)) return finish('review', 'Specify a single planned storage region code.')
+    if (plannedUnit !== 'region' || !regionCode.test(value)) return finish('review', 'Specify a single planned storage region code.')
     plannedRegion = value.toLowerCase()
     return allowedRegions.includes(plannedRegion)
       ? finish('pass', `${value} is an approved storage region.`)

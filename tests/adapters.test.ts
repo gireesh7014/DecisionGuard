@@ -66,6 +66,8 @@ test('resolver and all four Rovo handlers use real Forge routes with simulated p
   const report = await assess(input, context)
   assert.equal(report.totalLinked, 4)
   assert.equal(report.checked, 2)
+  assert.equal(report.briefing?.disposition, 'Action required')
+  assert.match(report.briefing!.rows[0].next, /at most 30 days/)
   const plan = await preview(input, context)
   assert.match(plan.draft!, /90 days/)
   const whatIf = await impact({ ...input, maximum: '14', unit: 'days' }, {principal: { accountId: context.accountId }})

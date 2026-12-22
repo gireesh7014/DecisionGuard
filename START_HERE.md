@@ -1,12 +1,12 @@
 # DecisionGuard · From deployment to Devpost
 
-Development 2.5.0 is deployed. Production 2.0.0 predates these changes. Review the [release evidence](OPEN_ISSUES.md) and [storage cutover](MIGRATION.md). Use your own Atlassian account. Never send your API token, password or one-time codes.
+Production 2.2.0 and development 2.6.0 are deployed. Start with [the judge installation link](#1-check-the-judge-installation-link). Use your own Atlassian account. Never send your API token, password or one-time codes.
 
-## Production handoff
+## Production handoff for future releases
 
-The production manifest upload request was denied for the development contributor on 21 December. An existing **Deployer** or **Admin** can run this release. Alternatively, the app admin can open [Developer Console](https://developer.atlassian.com/console/myapps), select DecisionGuard, open **Contributors**, edit the contributor's role to **Deployer** and save. [Forge contributor roles](https://developer.atlassian.com/platform/forge/contributors/) describe the permissions.
+The [release evidence](OPEN_ISSUES.md) records the checks. The commands below are for a future release. Only a [Deployer or Admin](https://developer.atlassian.com/platform/forge/contributors/) can deploy to production.
 
-Use the 2.5.0 source from commit `d45ca1e` in a clean directory. Confirm `manifest.yml` has app ID `244620ce-cc71-4dd1-96d9-da7642d476be`. On Windows use Node 24.24.0, Forge CLI 16.2.0 and Edge. If the CLI or supported runtime is missing, install the local tools with `npm.cmd install --prefix .tools node@24.24.0 @forge/cli@16.2.0`. Sign in using your own Forge login if needed. Run each command separately and stop on error.
+Use the reviewed revision in a clean directory. Confirm `manifest.yml` has app ID `244620ce-cc71-4dd1-96d9-da7642d476be`. On Windows use Node 24.24.0, Forge CLI 16.2.0 and Edge. If the CLI or supported runtime is missing, install the local tools with `npm.cmd install --prefix .tools node@24.24.0 @forge/cli@16.2.0`. Sign in using your own Forge login if needed. Run each command separately and stop on error.
 
 ```powershell
 npm.cmd ci
@@ -17,7 +17,7 @@ npm.cmd ci
 .\decisionguard.cmd forge lint -e production
 ```
 
-The latest production installation count was zero. Recheck it now. If there are existing legacy installations, follow [MIGRATION.md](MIGRATION.md) before rollout. The candidate adds the persistent project-links schema to production. Confirm the remaining development checks below and review any new version or permission prompt. With no legacy writers and validation passed, deploy and verify.
+Check for existing installations. Production 2.1.0 introduced the persistent project-links schema. If there are legacy writers, follow [MIGRATION.md](MIGRATION.md) before rollout. Review any new version or permission prompt. Once validation passes and the release is authorized, deploy and verify.
 
 ```powershell
 .\decisionguard.cmd forge deploy -e production --non-interactive
@@ -31,8 +31,8 @@ Record the actual version. Confirm the project-links index is ACTIVE and use the
 ## 1. Check the judge installation link
 
 - [x] Generate a production installation link. The supplied URL matches the DecisionGuard app ID and includes Jira and Confluence.
-- [ ] In the owner's local checkout, open `.artifacts/Devpost/Open-Devpost.html` in a browser. Select **Open installer** and sign in normally. Confirm that the installation screen names **DecisionGuard** and offers both products. The local package is excluded from Git.
-- [ ] Confirm **Sharing** in [DecisionGuard Distribution](https://developer.atlassian.com/console/myapps/244620ce-cc71-4dd1-96d9-da7642d476be/manage/distribution). The organization-only option prevents outside judges from installing. Keep the current link active through judging. Generating a replacement invalidates the earlier link. See [Atlassian's sharing guide](https://developer.atlassian.com/platform/forge/distribute-your-apps/#start-sharing-your-app).
+- [x] Confirm **Sharing with anyone** in [DecisionGuard Distribution](https://developer.atlassian.com/console/myapps/244620ce-cc71-4dd1-96d9-da7642d476be/manage/distribution). The console showed both Jira and Confluence on 22 December. Keep the current link active through judging. Generating a replacement invalidates the earlier link.
+- [ ] Have the app admin copy the current link from Distribution. Open it and confirm that the installer names **DecisionGuard** and offers both products.
 - [ ] Use **Copy installation link** to paste the entire URL into Devpost. If you need another copy, use the existing link in Distribution. Keep the signed link out of public project files.
 
 ## 2. Verify the live workflow
@@ -50,7 +50,7 @@ The existing development project already contains the four examples. Preserve it
 
 - [x] Confirm a hosted transaction and a real Analyst invocation. On 21 December at 18:21:58 UTC, development 2.4.0 logged `preview-limit-change same` after the evaluator opened the 7-day preview. For a new take, run `.\decisionguard.cmd forge logs -e development --since 10m | Select-String 'DecisionGuard Rovo action completed'`. Keep invocation IDs private. Verify citations, the two compared issues and two exclusions on screen.
 - [ ] Run the [two-editor test](MIGRATION.md#development-deployment) and record the date, version, role and observed result. In an isolated project use a second authorized tester with Jira access and no access to the decision page. Expect unavailable evidence without cached decision text. Check that blocked writes leave Jira activity unchanged.
-- [ ] Complete the production handoff above. The existing installation link serves the production build.
+- [x] Deploy production 2.2.0 and confirm the project-links index is ACTIVE. Test the installation link separately.
 
 ## 3. Confirm access for an outside judge
 

@@ -42,13 +42,19 @@ modules:
         unavailable. For changes, report only latestChange from get-decision-evidence.
         If absent, say there is no verified difference available. For priorities,
         put confirmed conflicts before missing evidence. Never claim release approval.
+        For release briefings call assess-linked-issues. Start with briefing.disposition,
+        scan time, checked count, total linked and unchecked count. Use briefing.rows
+        in order. Cite the Jira issue and Confluence version for each confirmed conflict,
+        give the compared values and next step, then separate unchecked work and
+        resolved checks. Hide unavailable records and never infer their contents.
+        State that the scope is documented plans only. No links means no assessment.
         When a source is restricted, say that its comparison is
         unavailable. Never invent facts, policies, links, impact, or actions. You cannot
         write or mark conflicts resolved. For a draft advise reviewing in DecisionGuard,
         editing the Jira facts manually, then rescanning.
       conversationStarters:
         - Explain a decision conflict on my Jira issue
-        - Check the linked issues in my project
+        - Prepare a release briefing for my Jira project
         - Which issues would conflict if we reduced retention to 14 days?
       actions:
         - get-decision-evidence
