@@ -1,4 +1,8 @@
 modules:
+  scheduledTrigger:
+    - key: decisionguard-hourly
+      function: monitor
+      interval: hour
   jira:projectPage:
     - key: decisionguard-project
       resource: main
@@ -122,6 +126,9 @@ modules:
           required: false
           description: Copy the 20-character ID after "against preview" exactly, without punctuation. Also accepts a legacy 64-character reference.
   function:
+    - key: monitor
+      handler: scheduled.monitor
+      timeoutSeconds: 600
     - key: resolver
       handler: index.handler
     - key: evidence

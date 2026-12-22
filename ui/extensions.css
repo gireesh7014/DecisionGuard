@@ -32,6 +32,11 @@
 .sample-actions { margin-block: 14px; flex-wrap: wrap }
 .sample-actions button { min-height: 32px; padding-block: 5px }
 .experiment { margin: 12px 0; padding-top: 4px; border-block: 1px solid var(--line); padding-bottom: 16px }
+.monitor { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; margin:0 0 14px; font-size:13px; color:var(--muted) }
+.monitor button[aria-expanded=true] svg { transform:rotate(90deg) }
+.monitor-settings { width:100%; padding:14px 16px; border:1px solid var(--line); border-radius:10px; background:var(--ds-surface,white) }
+.monitor-settings p { max-width:90ch; margin-bottom:8px }
+.monitor-settings .row { flex-wrap:wrap; gap:8px }
 .trial-results { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 12px; font-variant-numeric: tabular-nums }
 .trial-option { width: 100%; justify-content: space-between; flex-wrap: wrap; margin-block: 8px }
 .trial-option span:last-child { font-size: 13px }

@@ -1,4 +1,5 @@
 import { Guard } from '../src/service'
+import { observeProject } from '../src/monitor'
 import { rows } from '../src/parser'
 import { RULE, FACT, sampleFact, sampleRule } from '../src/templates'
 import type { Client } from '../src/model'
@@ -25,6 +26,9 @@ export const client: Client = {
   async explainChange() { throw new Error('Rovo needs a live Atlassian site.') },
   async explain() { throw new Error('Rovo needs a live Atlassian site.') },
   demo: {
+    async simulateMonitor() {
+      await observeProject(data.store, data.products, data.project.id, Date.now(), true)
+    },
     lastIssueKey: data.issues.at(-1)!.key,
     comments(key) { return data.comments.filter(c => c.issue === issueFor(key).id).map(c => c.text) },
     value(key) { return rows(issueFor(key).doc, 'jira')[0].cells[3] },

@@ -6,7 +6,9 @@ Gireesh Mishra maintains DecisionGuard, a Forge app for comparing Jira work with
 
 ## What the app reads and why
 
-DecisionGuard uses the signed-in user's permissions to read the Jira project, selected issues and linked Confluence pages. It processes issue summaries and descriptions, page titles and bodies, record identifiers, links, timestamps and page versions to compare structured entries and show the evidence behind each finding.
+Interactive checks use the signed-in user's permissions to read the Jira project, selected issues and linked Confluence pages. DecisionGuard processes issue summaries and descriptions, page titles and bodies, record identifiers, links, timestamps and page versions to compare structured entries and show the evidence behind each finding.
+
+Where available, hourly monitoring is off by default. A Jira project administrator can enable it for linked issues and decisions. The scheduled worker reads those records with the app's permissions while the dashboard is closed. Those permissions can differ from yours. The dashboard verifies each comparison with your current source access before showing a matching observation. The worker does not post comments or edit Jira or Confluence.
 
 To verify delivery, DecisionGuard reads a known comment or checks up to 100 recent comments visible to you. It compares the author account ID and a fingerprint of the comment text to the original posting record.
 
@@ -15,6 +17,8 @@ While the dashboard is open and visible, DecisionGuard rechecks linked sources p
 ## What the app saves
 
 DecisionGuard uses Atlassian Forge storage for each installation. It saves the following data.
+
+- **Monitoring** stores a project setting and the latest observation with its link version, comparison fingerprints and timestamps. The worker may store a project ID to resume a delayed batch. The observation contains no document text, titles or source URLs. Each completed run replaces the previous observation. Turning monitoring off removes the setting and observation. An overlapping check from an earlier activation cannot be displayed after reactivation.
 
 - **Links** connect a Jira issue ID to a Confluence page ID and a decision ID in a project. The app versions the shared list so concurrent edits cannot silently overwrite each other. Upgraded projects may retain an earlier list as a migration backup.
 - **Findings** can include issue keys, titles, source URLs, headings, table cells and excerpts, compared values, version and time information, results, reasons, content hashes and change or resolution status. Source text can contain personal information.

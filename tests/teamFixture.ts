@@ -12,6 +12,7 @@ export function teamFixture() {
   const alice = new Guard(products, store, 'alice', project)
   const bob = new Guard({
     ...products,
+    async administer() { return false },
     async page(id) {
       if (!access.read) throw new Error('Restricted source')
       return products.page(id)

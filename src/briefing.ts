@@ -51,6 +51,8 @@ export function reportText(board: Board) {
 
 export function changeNotice(before: Board, after: Board) {
   if (before.linkVersion !== after.linkVersion || before.total !== after.total) return 'Linked issues changed.'
+  if (before.monitoring?.enabled !== after.monitoring?.enabled ||
+    before.monitoring?.lastRun !== after.monitoring?.lastRun) return 'Background monitoring updated.'
   const changed: string[] = []
   for (const item of after.items) {
     const old = before.items.find(f => f.id === item.id || (item.issueId && f.issueId === item.issueId))

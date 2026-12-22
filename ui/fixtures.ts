@@ -62,6 +62,7 @@ export function sandbox() {
       return source
     },
     async permission() { return flags.permission },
+    async administer() { return flags.permission },
     async post(issue, text) {
       const id = String(comments.length + 1)
       comments.push({ id, issue, text })

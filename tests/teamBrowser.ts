@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { PDFDocument } from 'pdf-lib'
 import type { RequestData } from '../src/model'
 import { teamFixture } from './teamFixture'
+import { observeProject } from '../src/monitor'
 
 // Two independent browser sessions use the real Guard with shared in-memory products and storage.
 // The caller is selected on the test server. The iframe cannot set the actor.
@@ -110,6 +111,22 @@ export async function exerciseTeam(browser: Browser, base: string) {
     await a.click('Retry scan')
     await a.see('1–5 of 18')
     assert.equal(team.entities.get(team.storeKey)?.version,5)
+    await a.click('Background monitoring')
+    await a.click('Enable hourly checks')
+    await a.see('Waiting for first check')
+    await Promise.all([a.page.close(), b.page.close()])
+    assert.equal(await observeProject(team.store, team.products, team.project.id), 'complete')
+    team.access.read = false
+    const [admin,restricted] = await Promise.all([session('alice'),session('bob')])
+    try {
+      await admin.click('Retry scan')
+      await admin.view.getByText(/18 of 18 findings match this scan/).waitFor()
+      await restricted.view.getByText(/0 of 18 findings match this scan/).waitFor()
+      assert.doesNotMatch(await restricted.view.locator('body').innerText(), /First seen by|DATA-04/)
+      await restricted.click('Background monitoring')
+      await restricted.click('Turn off monitoring')
+      await restricted.see('Only a Jira project administrator can change monitoring from the project dashboard.')
+    } finally { await admin.page.close(); await restricted.page.close() }
     assert.deepEqual(errors,[])
     console.log('Two-session browser checks passed for pagination, retries, iframe PDF downloads, page access revocation and stale edits.')
   } finally { await a.page.close(); await b.page.close() }

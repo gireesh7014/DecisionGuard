@@ -14,7 +14,7 @@ A team approves a 30-day retention limit in Confluence. The Jira ticket still sa
 
 DecisionGuard is an Atlassian Forge app for engineering leads and reviewers. Use the **Jira project page** to compare linked issues or the **issue panel** to inspect one ticket. Each issue links to one decision on a published Confluence page.
 
-The local build supports 20 linked issues per project, PDF downloads and improved recovery after connection failures. The last verified hosted releases (development 2.6.0 and production 2.2.0) still support four issues. See the [verification log](OPEN_ISSUES.md).
+The local build supports 20 linked issues per project, optional hourly monitoring, PDF downloads and improved recovery after connection failures. The last verified hosted releases (development 2.6.0 and production 2.2.0) still support four issues and only check while open. See the [verification log](OPEN_ISSUES.md).
 
 - **Compare** a planned duration with an approved maximum, or a planned storage region with an approved list.
 - **Inspect** the matched rows, source links, page version and reason for each result. Missing values and unrelated subjects stay visible.
@@ -33,7 +33,8 @@ The checks use [structured tables](#create-a-decision-and-link-an-issue) and det
 
 ### Review a changing plan
 
-- Opening DecisionGuard scans the linked records. With the view visible and idle, it checks on return and every 90 seconds. Repeated focus events are throttled for 10 seconds. Dialogs pause automatic checks. A changed source triggers a fresh recorded scan. A closed dashboard runs no background job.
+- Opening DecisionGuard scans the linked records. With the view visible and idle, it checks on return and every 90 seconds. Repeated focus events are throttled for 10 seconds. Dialogs pause this refresh. A changed source triggers a fresh recorded scan.
+- **Background monitoring** is off by default. Once this build is deployed, a Jira project administrator can select **Background monitoring → Enable hourly checks** to check linked records while the dashboard is closed. The next scheduled run reads the linked sources with the app's access. On return, a fresh scan verifies which observations match your current evidence. A matching conflict shows when the monitor first saw it. Use **Turn off monitoring** to stop future checks and remove the saved observation. Changes between checks can be missed. There are no automatic notifications or comments.
 - **Preview limit change** shows a map of the proposed duration and its affected issues. Select a ticket to inspect it. Unchecked issues remain outside the projection.
 - **Generate release report** refreshes all links and opens a timestamped summary with coverage, corrections and source references. **Download PDF** saves the report across all pages of findings. The browser generates the file locally and omits evidence for unavailable sources. **Copy report** offers manual selection if clipboard access fails. Share reports only with authorized recipients.
 - **Brief me with Rovo** uses a fresh project review on connected sites. The briefing may differ from a report if the sources have changed. A passing scan only covers the linked plans.
@@ -57,6 +58,8 @@ npm run dev
 Open the local address printed by Vite. You should see **Local preview · Fictional data** and four linked issues. Changes live in memory. Refresh the page to reset everything, or press Ctrl+C in the terminal to stop the server. On Windows, see the [PowerShell shortcuts](#development) if your shell blocks npm scripts.
 
 Append `?size=20` to the local address to try a full project. Navigate through the four pages of findings, then select **Generate release report → Download PDF** to review all 20 issues. Use **Revoke page access** and rescan to see how unavailable records appear in a fresh report.
+
+To try monitoring locally, select **Background monitoring → Enable hourly checks → Simulate hourly check**. Look for the first observation time in the conflict explanation. Change a sample plan and rescan. The comparison count falls until you simulate the next check. This preview uses browser memory and has no real schedule.
 
 ### Try the 14-day scenario
 
@@ -201,7 +204,7 @@ See [API notes](API_NOTES.md) for REST endpoints, ADF handling, evidence fingerp
 
 ## Permissions and privacy
 
-Product requests use the signed-in user's access through `api.asUser()`. The backend takes identity and project context from Forge. The issue panel restricts requests to the current issue.
+Dashboard and Rovo requests use the signed-in user's access through `api.asUser()`. The backend takes identity and project context from Forge. The issue panel restricts requests to the current issue. Only the scheduled worker uses `api.asApp()` to read linked sources in opted-in projects. It cannot post comments, edit records or mark a conflict resolved.
 
 | Requested scope | Use |
 | --- | --- |

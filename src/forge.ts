@@ -45,13 +45,10 @@ export async function getProject(id: string) {
   return projectOf(await read(api.asUser().requestJira(route`/rest/api/3/project/${numeric(id)}`), 'Jira project'))
 }
 
-export async function atlassian(): Promise<Products> {
-  const user = api.asUser()
-  const server = await read(user.requestJira(route`/rest/api/3/serverInfo`), 'Jira')
-  const origin = new URL(server.baseUrl).origin
-  if (!origin.startsWith('https://')) throw new UserError('Could not verify this Jira site.')
+// The scheduled entry point receives only the two GET operations below.
+export function sources(user: Pick<ReturnType<typeof api.asApp>, 'requestJira' | 'requestConfluence'>,
+  origin = ''): Pick<Products, 'issue' | 'page'> {
   return {
-    origin,
     async issue(id) {
       const data = await read(user.requestJira(route`/rest/api/3/issue/${id}?fields=summary,description,updated,project`), 'Jira issue')
       return {
@@ -69,6 +66,21 @@ export async function atlassian(): Promise<Products> {
         id, version: data.version.number, title: data.title, doc: data.body.atlas_doc_format.value,
         url: origin + '/wiki/pages/viewpage.action?pageId=' + id,
       }
+    },
+  }
+}
+
+export async function atlassian(): Promise<Products> {
+  const user = api.asUser()
+  const server = await read(user.requestJira(route`/rest/api/3/serverInfo`), 'Jira')
+  const origin = new URL(server.baseUrl).origin
+  if (!origin.startsWith('https://')) throw new UserError('Could not verify this Jira site.')
+  return {
+    origin,
+    ...sources(user, origin),
+    async administer(id) {
+      const data = await read(user.requestJira(route`/rest/api/3/mypermissions?projectId=${numeric(id)}&permissions=ADMINISTER_PROJECTS`), 'Jira permissions')
+      return data.permissions?.ADMINISTER_PROJECTS?.havePermission === true
     },
     async permission(id, action) {
       const data = await read(user.requestJira(route`/rest/api/3/mypermissions?issueId=${numeric(id)}&permissions=${action}`), 'Jira permissions')

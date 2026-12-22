@@ -31,8 +31,11 @@ export type Finding = Comparison & {
   updated: string; scanned: string; resolved: boolean; priorConflict: boolean
   freshness: 'current' | 'unknown' | 'changed'; fingerprint: string
   change?: string
+  monitoredSince?: string
 }
+export type Monitoring = { enabled: boolean; enabledAt?: number; lastRun?: string; matched?: number; unavailable?: boolean }
 export type Board = {
+  monitoring?: Monitoring
   forecast?: Forecast
   linkVersion: number; linkNotice?: string
   project: Project; issueKey?: string; items: Finding[]; total: number; truncated: number
@@ -44,6 +47,7 @@ export type Inspection = { issues: {key: string; title: string}[]; page: string;
 export type Draft = { operation: string; text: string; fingerprint: string; issueId: string }
 export type Receipt = { operation: string; commentId?: string; url?: string; uncertain?: boolean }
 export type RequestData =
+  | { op: 'monitoring'; enabled: boolean }
   | { op: 'scan' | 'watch' }
   | { op: 'forecast' } & ForecastInput
   | { op: 'clearForecast' }
@@ -63,6 +67,7 @@ export type Client = {
   theme?: () => Promise<void>
   rovo: () => Promise<boolean>
   demo?: {
+    simulateMonitor: () => Promise<void>
     lastIssueKey: string
     mutate: (change: string, key: string) => void
     value: (key: string) => string

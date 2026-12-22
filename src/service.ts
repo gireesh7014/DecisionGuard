@@ -1,5 +1,6 @@
 import { editProjectLinks, readProjectLinks, type LinkStore } from './links'
 import { compare, hash } from './compare'
+import { attachMonitoring, configureMonitoring } from './monitor'
 import { choices } from './parser'
 import { issueKey, numeric, pageId } from './validation'
 import { labels, LIMIT, LINK_BATCH, READ_CONCURRENCY, message, UserError, type Milestone, type Timeline } from './model'
@@ -15,6 +16,7 @@ export interface Products {
   origin: string
   issue(id: string): Promise<Issue>
   page(id: string): Promise<Page>
+  administer?(projectId: string): Promise<boolean>
   permission(id: string, action: 'EDIT_ISSUES' | 'ADD_COMMENTS'): Promise<boolean>
   post(id: string, text: string): Promise<string>
   find(id: string, textHash: string, actor: string, commentId?: string): Promise<string | undefined>
@@ -171,6 +173,7 @@ export class Guard {
         }
       }
     }
+    if (!only) await attachMonitoring(this.db, board)
     return board
   }
   private async timeline(issueId: string, fingerprint: string): Promise<Timeline> {
@@ -289,6 +292,13 @@ export class Guard {
   }
   async run(request: RequestData): Promise<Output> {
     switch (request.op) {
+      case 'monitoring': {
+        if (this.panel || typeof request.enabled !== 'boolean' || !await this.products.administer?.(this.project.id)) {
+          throw new UserError('Only a Jira project administrator can change monitoring from the project dashboard.')
+        }
+        await configureMonitoring(this.db, this.project.id, request.enabled)
+        return this.scan(false)
+      }
       case 'scan': return this.scan(true)
       case 'watch': return this.scan(false)
       case 'timeline': return this.timeline(request.issueId, request.fingerprint)

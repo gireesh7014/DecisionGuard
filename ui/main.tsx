@@ -87,7 +87,8 @@ function Evidence({ item: f, manage, review, demo, busy, stale, rovo, explain, s
       </div>)}</div>}
     <div className={'verdict ' + f.status}>
       <Icon/><div><strong>{f.resolved ? 'Resolved on rescan' : labels[f.status]}</strong>
-      <p>{f.reason}</p>{f.change && <p>{f.change}</p>}{f.priorConflict && !f.checked && <p>The previous conflict remains open.</p>}</div>
+      <p>{f.reason}</p>{f.change && <p>{f.change}</p>}{f.priorConflict && !f.checked && <p>The previous conflict remains open.</p>}
+      {f.monitoredSince && <p>First seen by the {client.demo ? 'simulated ' : ''}monitor on {new Date(f.monitoredSince).toLocaleString()}.</p>}</div>
     </div>
     {f.status !== 'unavailable' && <div className="sources">
     <button className="text muted history-link" onClick={history} disabled={stale || busy}><History/>Decision history</button>
@@ -108,6 +109,35 @@ function Evidence({ item: f, manage, review, demo, busy, stale, rovo, explain, s
       {f.key && f.status !== 'unavailable' && <button className="rovo" disabled={!rovo || busy || stale} onClick={explain}><Sparkles/>Explain with Rovo</button>}
     </div>
     {!rovo && f.status !== 'unavailable' && <small className="rovo-hint">{client.demo ? 'Rovo requires a connected Atlassian site.' : rovo === undefined ? 'Checking Rovo availability…' : 'Rovo is unavailable here. You can still scan and review.'}</small>}
+  </section>
+}
+
+function Monitor({ board, busy, change }: { board: Board; busy: boolean; change: (simulate: boolean) => void }) {
+  const [open, expand] = useState(false)
+  const state = board.monitoring
+  if (!state || (!board.total && !state.enabled && !state.unavailable)) return null
+  if (state.unavailable) return <p className="notice">Monitoring status unavailable. Scan again to retry.</p>
+  const { enabled, lastRun, matched } = state
+  const late = Date.parse(board.scanned) - (lastRun ? Date.parse(lastRun) : state.enabledAt ?? Date.now()) > 2 * 3600000
+  const conflicts = board.items.filter(item => item.monitoredSince).length
+  const status = !enabled ? 'Off' : !board.total ? 'Waiting for links' : !lastRun ?
+    (late ? 'Waiting for a check of the current links' : 'Waiting for first check') :
+    (late ? 'Overdue · ' : '') + new Date(lastRun).toLocaleString() + ' · ' + matched + ' of ' + board.total + ' findings match this scan' +
+      (conflicts ? ' · ' + conflicts + (conflicts === 1 ? ' conflict' : ' conflicts') : '')
+  return <section className="monitor">
+    <button className="text" aria-expanded={open} disabled={busy} onClick={() => expand(!open)}>
+      <ChevronRight/>Background monitoring</button>
+    <span role="status">{client.demo && enabled ? 'Simulation · ' : ''}{status}</span>
+    {open && <div className="monitor-settings">
+      <p>Project admins can enable hourly checks of linked Jira issues and Confluence pages while the dashboard is closed.
+        The app uses its own access and saves fingerprints and times. It never posts comments or edits sources.</p>
+      <p>A match means the background check saw the same evidence and outcome, including conflicts. Changed rows or missing access can reduce this count.</p>
+      {client.demo && <p>This preview uses fictional data. Simulate a check to see what the scheduled job would record.</p>}
+      <div className="row">
+        <button disabled={busy} onClick={() => change(false)}>{enabled ? 'Turn off monitoring' : 'Enable hourly checks'}</button>
+        {client.demo && enabled && !!board.total && <button disabled={busy} onClick={() => change(true)}>Simulate hourly check</button>}
+      </div>
+    </div>}
   </section>
 }
 
@@ -207,7 +237,7 @@ function App() {
       <div className="between heading">
         <div><h1>{panel ? 'Decision check' : 'Decision checks'}</h1>
           {board?.total ? <p className="row"><Clock3/>{stale ? 'Previous scan' : 'Last scanned'} at {time(board.scanned)}
-            {!stale && !panel && <small title="Checks on return and every 90 seconds while visible. Pauses during dialogs.">Auto-check on</small>}</p> :
+            {!stale && !panel && <small title="Checks on return and every 90 seconds while visible. Pauses during dialogs.">Live refresh on</small>}</p> :
             <p>Compare Jira plans with approved Confluence decisions.</p>}
         </div>
         <div className="row">
@@ -228,6 +258,14 @@ function App() {
         <span>{watch.notice} Results refreshed.</span><button className="text" onClick={watch.clear}>Dismiss</button></div>}
       {stale && board && <div role="status" className="notice between"><span>Previous results may be out of date. Rescan before acting.</span><button onClick={scan} disabled={busy}>Rescan</button></div>}
       {!board && busy && <div role="status" className="loading">{slow ? 'Still waiting for Jira and Confluence. You can leave this page open.' : pending}<i/><i/><i/></div>}
+      {board && !panel && !stale && <Monitor board={board} busy={busy} change={simulate => {
+        watch.clear()
+        void run(async () => {
+          if (simulate) await client.demo!.simulateMonitor()
+          const next = await client.call(simulate ? { op:'scan' } : { op:'monitoring', enabled:!board.monitoring?.enabled })
+          update(next as Board)
+        }, true, simulate ? 'Simulating an hourly check…' : 'Updating background monitoring…')
+      }}/>}
       {board && !board.total && <section className="card empty">
         <img src="./connect.svg" alt="" width="190" height="88"/><h2>Link your first decision</h2>
         <SetupStatus board={board} rovo={rovo}/>
